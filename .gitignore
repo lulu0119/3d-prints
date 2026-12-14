@@ -1,0 +1,27 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python / CAD environments
+.venv/
+__pycache__/
+*.py[cod]
+
+# Slicer outputs & temporary files
+*.gcode
+*.bgcode
+*.bak
+*.tmp
+
+# Heavy camera RAW files (keep compressed JPG / rectified blueprints instead)
+*.ARW
+*.arw
+*.CR2
+*.CR3
+*.NEF
+*.DNG
+*.RAW
+*.raw
+*.psd
