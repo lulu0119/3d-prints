@@ -668,12 +668,13 @@ def build_layer2_city_top():
     adds.append((in_curb_in + in_curb_out) - ave_mask)
 
     for y_sign in (-1.0, 1.0):
-        # Horizontal Grand Central Boulevard outer curb — cleanly OPEN at the 4 outer ring-road
-        # intersections (X in [-91.5, -79.0] and [+79.0, +91.5]) so streets connect seamlessly!
-        for x0, x1 in [(-113.0, -91.8), (-78.6, 78.6), (91.8, 113.0)]:
+        # Horizontal Grand Central Boulevard outer curb — cleanly OPEN at ALL 8 ring-road
+        # intersections (Outer Ring r=78.4..92.1 -> |X| in [76.2, 90.2];
+        #                Inner Ring r=45.0..52.0 -> |X| in [41.0, 48.6])!
+        for x0, x1 in [(-113.0, -90.2), (-76.2, -48.6), (-41.0, 41.0), (48.6, 76.2), (90.2, 113.0)]:
             adds.append(box(x0, y_sign * 18.5 - 0.45, BASE_T - 0.1,
                             x1, y_sign * 18.5 + 0.45, BASE_T + 0.55))
-        for x0, x1 in [(-111.0, -92.0), (-78.2, 78.2), (92.0, 111.0)]:
+        for x0, x1 in [(-111.0, -90.6), (-77.2, -50.2), (-42.7, 42.7), (50.2, 77.2), (90.6, 111.0)]:
             adds.append(box(x0, y_sign * 14.2 - 0.28, BASE_T - 0.1,
                             x1, y_sign * 14.2 + 0.28, BASE_T + 0.26))
 
@@ -694,13 +695,13 @@ def build_layer2_city_top():
     cuts.extend(l_cuts)
 
     # 5. Low, Quiet West & East Flanking Buildings on Grand Avenue (Y in [-11, +11])
-    #    Positioned strictly OUTSIDE the outer ring boulevard (r > 92.5 mm) so the East outer
-    #    ring avenue flows 100% unobstructed through both horizontal boulevards!
-    mod_brutalist_slab(adds, cuts, -104.2,  0.0, 0.0, 8.6, 17.5, 10.4, True,  (2,),  rng, base_slots=False, window_density=0.32)
-    mod_brutalist_slab(adds, cuts,  -96.0, -5.8, 0.0, 5.4,  6.8,  8.0, False, (),    rng)
-    mod_brutalist_slab(adds, cuts,   96.8,  4.8, 0.0, 6.2,  7.4,  9.2, True,  (-2,), rng, base_slots=False, window_density=0.32)
-    mod_brutalist_slab(adds, cuts,   96.8, -5.2, 0.0, 6.0,  6.8,  8.4, False, (),    rng)
-    mod_brutalist_slab(adds, cuts,  105.0,  0.0, 0.0, 8.4, 16.5, 10.2, False, (),    rng)
+    #    Positioned strictly OUTSIDE the outer ring boulevard (r > 92.5 mm) with clean 1.5 mm
+    #    alleys between every flanking block (zero overlap!).
+    mod_brutalist_slab(adds, cuts, -105.0,  0.0, 0.0, 7.6, 17.5, 10.4, True,  (2,),  rng, base_slots=False, window_density=0.32)
+    mod_brutalist_slab(adds, cuts,  -96.2, -5.8, 0.0, 5.0,  6.8,  8.0, False, (),    rng)
+    mod_brutalist_slab(adds, cuts,   96.4,  4.8, 0.0, 5.4,  7.4,  9.2, True,  (-2,), rng, base_slots=False, window_density=0.32)
+    mod_brutalist_slab(adds, cuts,   96.4, -5.2, 0.0, 5.4,  6.8,  8.4, False, (),    rng)
+    mod_brutalist_slab(adds, cuts,  105.4,  0.0, 0.0, 7.4, 16.5, 10.2, False, (),    rng)
 
     # 6. ALL 3 CONCENTRIC RADIAL RINGS — EVERY SINGLE BUILDING STRICTLY POINTING TOWARD CENTER (0, 0)!
     #    Ring 1 (Inner Ring, r = 32..44 mm): 12 cleanly spaced radial buildings (6 North + 6 South!)
@@ -788,14 +789,16 @@ def build_layer2_city_top():
             mfn(adds, cuts, bcx, bcy, angle_deg, bw, bd, bh, is_lit, lit_sides, rng)
 
     # 7. Boulevard Framing Blocks along Y = +/- 24.0 mm
-    #    Removed the 4 intersection-blocking blocks at (+/-82, +/-24) so the wide Outer Ring
-    #    Boulevard (r = 79..91.5 mm) connects seamlessly into BOTH horizontal boulevards!
+    #    Only placed in the clear Ring-2 pocket at X = +/- 63.0 mm (strictly between the Inner
+    #    Ring Road r = 45..52 mm and Outer Ring Road r = 79..91.5 mm, zero road or building overlap!).
+    #    All intersection-blocking blocks at (+/-48, +/-24) and (+/-82, +/-24) are removed so BOTH
+    #    the Inner Ring Road and Outer Ring Road connect seamlessly into both horizontal boulevards!
     for y_sign in (1.0, -1.0):
         for bx, bw, bh in [
-            (-64.0, 11.0, 12.0), (-48.0, 10.0, 11.0),
-            ( 48.0, 10.0, 11.0), ( 64.0, 11.0, 12.0),
+            (-63.0, 10.4, 12.0),
+            ( 63.0, 10.4, 12.0),
         ]:
-            mod_brutalist_slab(adds, cuts, bx, y_sign * 24.0, 90.0, 5.8, bw, bh, True,
+            mod_brutalist_slab(adds, cuts, bx, y_sign * 24.0, 90.0, 5.6, bw, bh, True,
                                (-1, 1, 2, -2), rng)
 
     # 8. 12 o'clock anti-rotation alignment keyway notch on Layer 2's outer edge!
