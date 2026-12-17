@@ -69,9 +69,9 @@ WIRE_EXIT_H = 5.4            # Z = 2.4 .. 8.4 mm (well below Z_LEDGE = 12.0 mm)
 # Layer 2 City parameters (measured locally from Layer 2 bottom Z_local = 0.0)
 BASE_T = 3.0                 # Solid opaque road/ground plate of Layer 2
 CURB_H = 0.65                # Raised sidewalk plinth elevation
-OPAQUE_WALL_T = 1.30         # Building concrete wall thickness (3 crisp perimeters -> wider light shaft!)
+OPAQUE_WALL_T = 1.50         # Sturdy building concrete wall thickness (4 perimeters, rock-solid pillars!)
 LETTER_WALL_T = 1.25         # Leaner letter wall -> 2.9 mm wide internal light shaft
-ROOF_OPAQUE_T = 2.00         # Solid opaque roof thickness
+ROOF_OPAQUE_T = 2.20         # Solid 11-layer opaque roof thickness (clean flat bridging, zero light bleed)
 
 # Central Launch Silo (0, 0)
 SILO_R_OUT = 8.2             # OD 16.4 mm
@@ -100,6 +100,30 @@ def box_centered(cx, cy, z0, w, d, h, angle_deg=0.0):
     if w <= 1e-4 or d <= 1e-4 or h <= 1e-4:
         return None
     m = m3d.Manifold.cube([w, d, h], True).translate([0.0, 0.0, z0 + h / 2.0])
+    if abs(angle_deg) > 1e-5:
+        m = m.rotate([0.0, 0.0, angle_deg])
+    return m.translate([cx, cy, 0.0])
+
+
+def rect_frustum_z(cx, cy, z0, z1, w0, d0, w1, d1, angle_deg=0.0):
+    """Self-supporting tapered rectangular cavity transition (corbelled vault, <=40 deg overhang)."""
+    if (z1 - z0) <= 1e-4 or w0 <= 1e-4 or d0 <= 1e-4 or w1 <= 1e-4 or d1 <= 1e-4:
+        return None
+    hw0, hd0 = w0 / 2.0, d0 / 2.0
+    hw1, hd1 = w1 / 2.0, d1 / 2.0
+    verts = np.array([
+        [-hw0, -hd0, z0], [hw0, -hd0, z0], [hw0, hd0, z0], [-hw0, hd0, z0],
+        [-hw1, -hd1, z1], [hw1, -hd1, z1], [hw1, hd1, z1], [-hw1, hd1, z1],
+    ], dtype=np.float32)
+    tris = np.array([
+        [0, 3, 2], [0, 2, 1],
+        [4, 5, 6], [4, 6, 7],
+        [0, 1, 5], [0, 5, 4],
+        [1, 2, 6], [1, 6, 5],
+        [2, 3, 7], [2, 7, 6],
+        [3, 0, 4], [3, 4, 7],
+    ], dtype=np.uint32)
+    m = m3d.Manifold(m3d.Mesh(vert_properties=verts, tri_verts=tris))
     if abs(angle_deg) > 1e-5:
         m = m.rotate([0.0, 0.0, angle_deg])
     return m.translate([cx, cy, 0.0])
@@ -291,10 +315,10 @@ def pierce_sheer_windows(
             usable = cav_w - 0.35
             if usable < 1.2:
                 continue
-            n_bays = max(1, int(usable // 3.0))
+            n_bays = max(1, int(usable // 3.3))
             pitch = usable / n_bays
-            win_w = min(1.75, max(1.20, pitch * 0.56))
-            slot_w = min(2.30, max(1.40, pitch * 0.66))
+            win_w = min(1.65, max(1.20, pitch * 0.52))
+            slot_w = min(2.05, max(1.30, pitch * 0.58))
             y_mid = side * (d / 2.0 - OPAQUE_WALL_T / 2.0)
 
             if base_slots and z_cav_top >= z_start + 2.6:
@@ -316,10 +340,10 @@ def pierce_sheer_windows(
             usable = cav_d - 0.35
             if usable < 1.2:
                 continue
-            n_bays = max(1, int(usable // 3.0))
+            n_bays = max(1, int(usable // 3.3))
             pitch = usable / n_bays
-            win_w = min(1.75, max(1.20, pitch * 0.56))
-            slot_w = min(2.30, max(1.40, pitch * 0.66))
+            win_w = min(1.65, max(1.20, pitch * 0.52))
+            slot_w = min(2.05, max(1.30, pitch * 0.58))
             x_mid = s_sign * (w / 2.0 - OPAQUE_WALL_T / 2.0)
 
             if base_slots and z_cav_top >= z_start + 2.6:
@@ -372,7 +396,7 @@ def add_clean_rooftop_massing(adds, cx, cy, z_roof, w, d, angle_deg, rng):
             adds.append(p.rotate([0.0, 0.0, angle_deg]).translate([cx, cy, 0.0]))
 
 
-def mod_brutalist_slab(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng, podium=True, base_slots=True, window_density=0.85):
+def mod_brutalist_slab(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng, podium=True, base_slots=True, window_density=0.85, win_rng=None):
     z_curb = BASE_T + CURB_H
     if podium:
         adds.append(box_centered(cx, cy, 0.0, w + 1.0, d + 1.0, z_curb, angle_deg))
@@ -381,54 +405,79 @@ def mod_brutalist_slab(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, r
     if d >= 14.0 and rng.random() < 0.70:
         rad = math.radians(angle_deg)
         end_sgn = rng.choice([-1.0, 1.0])
+        sub_w = w * 0.92
         sub_d = d * 0.36
         sub_h = h + rng.uniform(1.8, 3.8)
         dy_l = end_sgn * (d - sub_d) * 0.44
         sx, sy = cx - dy_l * math.sin(rad), cy + dy_l * math.cos(rad)
-        adds.append(box_centered(sx, sy, h - 0.4, w * 0.92, sub_d, sub_h - h + 0.4, angle_deg))
-        add_clean_rooftop_massing(adds, sx, sy, sub_h, w * 0.92, sub_d, angle_deg, rng)
+        adds.append(box_centered(sx, sy, h - 0.4, sub_w, sub_d, sub_h - h + 0.4, angle_deg))
+        add_clean_rooftop_massing(adds, sx, sy, sub_h, sub_w, sub_d, angle_deg, rng)
     else:
         add_clean_rooftop_massing(adds, cx, cy, h, w, d, angle_deg, rng)
 
+    # Keep small rooftop sub-steps solid so the main slab ceiling is a single clean straight bridge
     if lit:
+        w_rng = rng if win_rng is None else win_rng
         cw, cd = w - 2.0 * OPAQUE_WALL_T, d - 2.0 * OPAQUE_WALL_T
         z_cav = h - ROOF_OPAQUE_T
-        if cw >= 1.6 and cd >= 1.6 and z_cav >= z_curb + 2.4:
+        if cw >= 2.2 and cd >= 2.2 and z_cav >= z_curb + 2.4:
             cuts.append(box_centered(cx, cy, -0.5, cw, cd, z_cav + 0.5, angle_deg))
-            pierce_sheer_windows(cuts, cx, cy, angle_deg, w, d, z_curb, z_cav, lit_sides, rng, base_slots=base_slots, window_density=window_density)
+            pierce_sheer_windows(cuts, cx, cy, angle_deg, w, d, z_curb, z_cav, lit_sides, w_rng, base_slots=base_slots, window_density=window_density)
 
 
-def mod_stepped_tower(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng):
+def mod_stepped_tower(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng, win_rng=None):
     z_curb = BASE_T + CURB_H
     adds.append(box_centered(cx, cy, 0.0, w + 1.1, d + 1.1, z_curb, angle_deg))
 
-    h1 = max(z_curb + 4.5, h * 0.52)
-    h2 = max(h1 + 3.2, h * 0.82)
+    h1 = max(z_curb + 4.9, h * 0.52)
+    h2 = min(h, max(h1 + 3.2, h * 0.82))
     h3 = h
     adds.append(box_centered(cx, cy, 0.0, w, d, h1, angle_deg))
     w2, d2 = max(4.6, w * 0.80), max(4.6, d * 0.78)
-    adds.append(box_centered(cx, cy, h1 - 0.4, w2, d2, h2 - h1 + 0.4, angle_deg))
+    if h2 > h1 + 0.4:
+        adds.append(box_centered(cx, cy, h1 - 0.4, w2, d2, h2 - h1 + 0.4, angle_deg))
     w3, d3 = max(3.6, w * 0.58), max(3.6, d * 0.54)
-    adds.append(box_centered(cx, cy, h2 - 0.4, w3, d3, h3 - h2 + 0.4, angle_deg))
-    add_clean_rooftop_massing(adds, cx, cy, h3, w3, d3, angle_deg, rng)
+    if h3 > h2 + 0.4:
+        adds.append(box_centered(cx, cy, h2 - 0.4, w3, d3, h3 - h2 + 0.4, angle_deg))
+        add_clean_rooftop_massing(adds, cx, cy, h3, w3, d3, angle_deg, rng)
+    else:
+        add_clean_rooftop_massing(adds, cx, cy, h2, w2, d2, angle_deg, rng)
 
+    # Support-free hollowing: Tier 1 tapers smoothly at <=39 deg (internal corbelled vault)
+    # into Tier 2 (ZERO floating mid-air rings!), while the small Tier 3 crown stays solid.
     if lit:
+        w_rng = rng if win_rng is None else win_rng
         cw1, cd1 = w - 2.0 * OPAQUE_WALL_T, d - 2.0 * OPAQUE_WALL_T
-        if cw1 >= 1.6 and cd1 >= 1.6:
-            cuts.append(box_centered(cx, cy, -0.5, cw1, cd1, h1 - ROOF_OPAQUE_T + 0.5, angle_deg))
-            pierce_sheer_windows(cuts, cx, cy, angle_deg, w, d, z_curb, h1 - ROOF_OPAQUE_T, lit_sides, rng, base_slots=True, window_density=0.88)
         cw2, cd2 = w2 - 2.0 * OPAQUE_WALL_T, d2 - 2.0 * OPAQUE_WALL_T
-        if cw2 >= 1.5 and cd2 >= 1.5:
-            cuts.append(box_centered(cx, cy, -0.5, cw2, cd2, h2 - ROOF_OPAQUE_T + 0.5, angle_deg))
-            pierce_sheer_windows(cuts, cx, cy, angle_deg, w2, d2, h1 + 0.3, h2 - ROOF_OPAQUE_T, lit_sides, rng, base_slots=False, window_density=0.82)
+        z1_top = h1 - ROOF_OPAQUE_T
+        z2_top = h2 - ROOF_OPAQUE_T
+        if cw1 >= 2.2 and cd1 >= 2.2 and z1_top >= z_curb + 2.4:
+            dx = max(0.0, (cw1 - cw2) / 2.0)
+            dy = max(0.0, (cd1 - cd2) / 2.0)
+            max_step = max(dx, dy)
+            taper_h = 1.25 * max_step
+            overhang_out = max(0.0, (w - w2) / 2.0 - OPAQUE_WALL_T, (d - d2) / 2.0 - OPAQUE_WALL_T)
+            z_corb_bot = z1_top - overhang_out * 1.25
+            z_corb_top = z_corb_bot + taper_h
+            can_step2 = (cw2 >= 2.2 and cd2 >= 2.2 and h2 >= h1 + 1.2
+                         and z_corb_bot >= z_curb + 2.0 and z2_top >= z_corb_top + 0.2)
+            if can_step2:
+                cuts.append(box_centered(cx, cy, -0.5, cw1, cd1, z_corb_bot + 0.55, angle_deg))
+                cuts.append(rect_frustum_z(cx, cy, z_corb_bot, z_corb_top, cw1, cd1, cw2, cd2, angle_deg))
+                cuts.append(box_centered(cx, cy, z_corb_top - 0.05, cw2, cd2, z2_top - z_corb_top + 0.05, angle_deg))
+                pierce_sheer_windows(cuts, cx, cy, angle_deg, w, d, z_curb, z1_top, lit_sides, w_rng, base_slots=True, window_density=0.88)
+                pierce_sheer_windows(cuts, cx, cy, angle_deg, w2, d2, h1 + 0.3, z2_top, lit_sides, w_rng, base_slots=False, window_density=0.82)
+            else:
+                cuts.append(box_centered(cx, cy, -0.5, cw1, cd1, z1_top + 0.5, angle_deg))
+                pierce_sheer_windows(cuts, cx, cy, angle_deg, w, d, z_curb, z1_top, lit_sides, w_rng, base_slots=True, window_density=0.88)
 
 
-def mod_terraced_radial(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng):
+def mod_terraced_radial(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng, win_rng=None):
     z_curb = BASE_T + CURB_H
     adds.append(box_centered(cx, cy, 0.0, w + 1.0, d + 1.0, z_curb, angle_deg))
 
-    t1_h = max(z_curb + 4.4, h * 0.56)
-    t2_h = max(t1_h + 3.0, h * 0.80)
+    t1_h = max(z_curb + 4.9, h * 0.56)
+    t2_h = min(h, max(t1_h + 3.0, h * 0.80))
     t3_h = h
     adds.append(box_centered(cx, cy, 0.0, w, d, t1_h, angle_deg))
 
@@ -436,31 +485,56 @@ def mod_terraced_radial(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, 
     def shift_y(dy_l):
         return (cx - dy_l * math.sin(rad), cy + dy_l * math.cos(rad))
 
+    w2 = w * 0.94
     d2 = d * 0.68
-    c2x, c2y = shift_y((d - d2) * 0.46)
-    adds.append(box_centered(c2x, c2y, t1_h - 0.4, w * 0.94, d2, t2_h - t1_h + 0.4, angle_deg))
+    dy2 = (d - d2) * 0.46
+    c2x, c2y = shift_y(dy2)
+    adds.append(box_centered(c2x, c2y, t1_h - 0.4, w2, d2, t2_h - t1_h + 0.4, angle_deg))
 
     d3 = d * 0.38
     c3x, c3y = shift_y((d - d3) * 0.46)
-    adds.append(box_centered(c3x, c3y, t2_h - 0.4, w * 0.86, d3, t3_h - t2_h + 0.4, angle_deg))
-    add_clean_rooftop_massing(adds, c3x, c3y, t3_h, w * 0.86, d3, angle_deg, rng)
+    if t3_h > t2_h + 0.4:
+        adds.append(box_centered(c3x, c3y, t2_h - 0.4, w * 0.86, d3, t3_h - t2_h + 0.4, angle_deg))
+        add_clean_rooftop_massing(adds, c3x, c3y, t3_h, w * 0.86, d3, angle_deg, rng)
+    else:
+        add_clean_rooftop_massing(adds, c2x, c2y, t2_h, w2, d2, angle_deg, rng)
 
+    # Support-free dual-shaft hollowing:
+    #   - Back Cavity goes straight up from Z=-0.5 to t2_h - ROOF_OPAQUE_T inside Tier 2 (zero overhang!)
+    #   - Front Cavity goes straight up from Z=-0.5 to t1_h - ROOF_OPAQUE_T under Tier 1 terrace,
+    #     separated by a full 1.50 mm load-bearing wall directly under Tier 2's front facade!
+    #   - Small Tier 3 top penthouse stays solid.
     if lit:
-        cw, cd = w - 2.0 * OPAQUE_WALL_T, d - 2.0 * OPAQUE_WALL_T
-        if cw >= 1.6 and cd >= 1.6:
-            cuts.append(box_centered(cx, cy, -0.5, cw, cd, t1_h - ROOF_OPAQUE_T + 0.5, angle_deg))
-            pierce_sheer_windows(cuts, cx, cy, angle_deg, w, d, z_curb, t1_h - ROOF_OPAQUE_T, lit_sides, rng, base_slots=True, window_density=0.85)
-        cw2, cd2 = w * 0.94 - 2.0 * OPAQUE_WALL_T, d2 - 2.0 * OPAQUE_WALL_T
-        if cw2 >= 1.5 and cd2 >= 1.5:
-            cuts.append(box_centered(c2x, c2y, -0.5, cw2, cd2, t2_h - ROOF_OPAQUE_T + 0.5, angle_deg))
-            pierce_sheer_windows(cuts, c2x, c2y, angle_deg, w * 0.94, d2, t1_h + 0.3, t2_h - ROOF_OPAQUE_T, (-1, 2, -2), rng, base_slots=False, window_density=0.82)
+        w_rng = rng if win_rng is None else win_rng
+        z1_top = t1_h - ROOF_OPAQUE_T
+        z2_top = t2_h - ROOF_OPAQUE_T
+        cw2, cd2 = w2 - 2.0 * OPAQUE_WALL_T, d2 - 2.0 * OPAQUE_WALL_T
+        if cw2 >= 2.2 and cd2 >= 2.2 and z2_top >= z_curb + 2.4:
+            cuts.append(box_centered(c2x, c2y, -0.5, cw2, cd2, z2_top + 0.5, angle_deg))
+            pierce_sheer_windows(cuts, c2x, c2y, angle_deg, w, d2, z_curb, z1_top, (2, -2), w_rng, base_slots=True, window_density=0.85)
+            pierce_sheer_windows(cuts, c2x, c2y, angle_deg, w2, d2, t1_h + 0.3, z2_top, (-1, 2, -2), w_rng, base_slots=False, window_density=0.82)
+
+        y_t2_front = dy2 - d2 / 2.0
+        y_f_lo = -d / 2.0 + OPAQUE_WALL_T
+        cd_f = y_t2_front - y_f_lo
+        cw1 = w - 2.0 * OPAQUE_WALL_T
+        if cw1 >= 2.2 and cd_f >= 2.2 and z1_top >= z_curb + 2.4:
+            dy_f = (y_f_lo + y_t2_front) / 2.0
+            cfx, cfy = shift_y(dy_f)
+            cuts.append(box_centered(cfx, cfy, -0.5, cw1, cd_f, z1_top + 0.5, angle_deg))
+            # Pierce front street facade (-1) and side facades (2, -2) into the Front Cavity
+            d_f_eff = cd_f + 2.0 * OPAQUE_WALL_T
+            pierce_sheer_windows(cuts, cfx, cfy, angle_deg, w, d_f_eff, z_curb, z1_top, (-1, 2, -2), w_rng, base_slots=True, window_density=0.85)
+        elif cw2 >= 2.2 and cd2 >= 2.2 and z1_top >= z_curb + 2.4:
+            # Short Ring 1 terraced block (front terrace too narrow to hollow separately): keep front solid
+            pass
 
 
-def mod_courtyard_u(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng):
+def mod_courtyard_u(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng, win_rng=None):
     z_curb = BASE_T + CURB_H
     adds.append(box_centered(cx, cy, 0.0, w + 1.0, d + 1.0, z_curb, angle_deg))
     if d < 11.0 or w < 7.2:
-        mod_brutalist_slab(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng, podium=False)
+        mod_brutalist_slab(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng, podium=False, win_rng=win_rng)
         return
 
     rad = math.radians(angle_deg)
@@ -474,17 +548,29 @@ def mod_courtyard_u(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng)
     add_clean_rooftop_massing(adds, x1, y1, h, w1, d1, angle_deg, rng)
 
     w2, d2 = w * 0.62, d * 0.44
-    h2 = max(z_curb + 4.2, h * 0.68)
+    h2 = max(z_curb + 4.9, h * 0.68)
     x2, y2 = to_world(w * 0.18, d * 0.27)
     adds.append(box_centered(x2, y2, 0.0, w2, d2, h2, angle_deg))
     add_clean_rooftop_massing(adds, x2, y2, h2, w2, d2, angle_deg, rng)
 
     if lit:
+        w_rng = rng if win_rng is None else win_rng
         cw, cd = w1 - 2.0 * OPAQUE_WALL_T, d1 - 2.0 * OPAQUE_WALL_T
         z_cav = h - ROOF_OPAQUE_T
-        if cw >= 1.5 and cd >= 1.6 and z_cav >= z_curb + 2.4:
+        if cw >= 2.2 and cd >= 2.2 and z_cav >= z_curb + 2.4:
             cuts.append(box_centered(x1, y1, -0.5, cw, cd, z_cav + 0.5, angle_deg))
-            pierce_sheer_windows(cuts, x1, y1, angle_deg, w1, d1, z_curb, z_cav, (2, -2, -1, 1), rng, base_slots=True, window_density=0.85)
+            pierce_sheer_windows(cuts, x1, y1, angle_deg, w1, d1, z_curb, z_cav, (2, -2, -1, 1), w_rng, base_slots=True, window_density=0.85)
+
+        # Also hollow Wing 2 cleanly with a full OPAQUE_WALL_T (1.50 mm) shared structural wall to Wing 1
+        cw2 = 0.50 * w - OPAQUE_WALL_T
+        cd2 = d2 - 2.0 * OPAQUE_WALL_T
+        z_cav2 = h2 - ROOF_OPAQUE_T
+        if cw2 >= 2.2 and cd2 >= 2.2 and z_cav2 >= z_curb + 2.4:
+            x2_c, y2_c = to_world(0.24 * w - 0.5 * OPAQUE_WALL_T, 0.27 * d)
+            cuts.append(box_centered(x2_c, y2_c, -0.5, cw2, cd2, z_cav2 + 0.5, angle_deg))
+            w2_eff = 0.50 * w + OPAQUE_WALL_T
+            wing2_rng = np.random.default_rng(int(round(abs(cx * 37.0 + cy * 19.0) * 100.0)) + 2026)
+            pierce_sheer_windows(cuts, x2_c, y2_c, angle_deg, w2_eff, d2, z_curb, z_cav2, (1, -1, 2), wing2_rng, base_slots=True, window_density=0.80)
 
 
 # =============================================================================
@@ -766,11 +852,12 @@ def build_layer2_city_top():
 
     # 5. Low, Quiet West & East Flanking Buildings on Grand Avenue (Y in [-11, +11])
     #    Positioned strictly OUTSIDE the outer ring boulevard (r > 92.5 mm) with clean 1.5 mm
-    #    alleys between every flanking block (zero overlap!).
+    #    alleys between every flanking block (zero overlap!). The two larger slabs are hollowed;
+    #    the two tiny 5.4 x 6.8/7.4 mm East stubs stay solid for easy, clean FDM printing.
     mod_brutalist_slab(adds, cuts, -105.0,  0.0, 0.0, 7.6, 17.5, 10.4, True,  (2,),  rng, base_slots=False, window_density=0.32)
-    mod_brutalist_slab(adds, cuts,   96.4,  4.8, 0.0, 5.4,  7.4,  9.2, True,  (-2,), rng, base_slots=False, window_density=0.32)
+    mod_brutalist_slab(adds, cuts,   96.4,  4.8, 0.0, 5.4,  7.4,  9.2, False, (),    rng)
     mod_brutalist_slab(adds, cuts,   96.4, -5.2, 0.0, 5.4,  6.8,  8.4, False, (),    rng)
-    mod_brutalist_slab(adds, cuts,  105.4,  0.0, 0.0, 7.4, 16.5, 10.2, False, (),    rng)
+    mod_brutalist_slab(adds, cuts,  105.4,  0.0, 0.0, 7.4, 16.5, 10.2, True,  (-2,), rng, base_slots=False, window_density=0.32, win_rng=np.random.default_rng(7702))
 
     # 6. ALL 3 CONCENTRIC RADIAL RINGS — EVERY SINGLE BUILDING STRICTLY POINTING TOWARD CENTER (0, 0)!
     #    Ring 1 (Inner Ring, r = 32..44 mm): 12 cleanly spaced radial buildings (6 North + 6 South!)
@@ -800,7 +887,7 @@ def build_layer2_city_top():
 
     #    Ring 2 (Middle Hero Ring, r = 53.2..77.2 mm, 26 sectors) &
     #    Ring 3 (Outer Perimeter Ring, r = 93.0..110.6 mm, 36 sectors)
-    #    High lit coverage (92% Ring 2, 85% Ring 3) with 3-4 lit facades per building!
+    #    100% hollowed & lit across every building (except tiny rooftop/cap details below wall limits)!
     radial_rings = [
         (53.2, 77.2, 26, 12.5, 25.0, 0.92, 2.7, [0.42, 0.24, 0.18, 0.16]),
         (93.0, 110.6, 36, 9.5, 17.5, 0.85, 2.5, [0.56, 0.14, 0.18, 0.12]),
@@ -840,7 +927,7 @@ def build_layer2_city_top():
             is_hero_axis = (ring_idx == 0) and (abs(theta_deg - 90.0) < 18.0 or abs(theta_deg - 270.0) < 18.0)
             if is_hero_axis:
                 bh = rng.uniform(21.0, 26.8)
-                is_lit = True
+                was_lit = True
                 mfn = mod_stepped_tower if (i % 2 == 0) else mod_brutalist_slab
             else:
                 roll = rng.random()
@@ -850,12 +937,15 @@ def build_layer2_city_top():
                     bh = rng.uniform(h_lo + (h_hi - h_lo) * 0.35, h_lo + (h_hi - h_lo) * 0.72)
                 else:
                     bh = rng.uniform(h_lo + (h_hi - h_lo) * 0.72, h_hi)
-                is_lit = rng.random() < lit_prob
+                # Preserve exact RNG draw order so every building footprint/height stays identical,
+                # while hollowing 100% of Ring 2 & Ring 3 buildings.
+                was_lit = rng.random() < lit_prob
                 mfn = mod_pool[int(rng.choice(len(mod_pool), p=weights))]
 
             lit_sides = (-1, 1, 2, -2) if (ring_idx == 0) else (-1, 2, -2)
+            extra_win_rng = None if was_lit else np.random.default_rng(CITY_SEED + 5000 + ring_idx * 100 + i)
 
-            mfn(adds, cuts, bcx, bcy, angle_deg, bw, bd, bh, is_lit, lit_sides, rng)
+            mfn(adds, cuts, bcx, bcy, angle_deg, bw, bd, bh, True, lit_sides, rng, win_rng=extra_win_rng)
 
     # 7. Boulevard Framing Blocks along Y = +/- 24.0 mm
     #    Only placed in the clear Ring-2 pocket at X = +/- 63.0 mm (strictly between the Inner
