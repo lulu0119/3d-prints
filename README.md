@@ -27,6 +27,7 @@
 | 项目 | 说明 | 目录 |
 | --- | --- | --- |
 | HP 14s 迷你主机外壳 | 闲置 HP 14s-dp0003au 主板改造迷你主机外壳（含 X2D 分件版） | `projects/hp-14s-mini-pc/` |
+| Star City 微缩城市背光摆件 | Apple TV+《Star City》片头圆形粗野主义城市灯（X2D Ø248mm 双层底壳+全放射镂空城市 + 垂直火箭） | `projects/star-city/` |
 
 ## 运行 Python 参数化脚本
 
