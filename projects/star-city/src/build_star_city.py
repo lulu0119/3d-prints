@@ -698,7 +698,6 @@ def build_layer2_city_top():
     #    Positioned strictly OUTSIDE the outer ring boulevard (r > 92.5 mm) with clean 1.5 mm
     #    alleys between every flanking block (zero overlap!).
     mod_brutalist_slab(adds, cuts, -105.0,  0.0, 0.0, 7.6, 17.5, 10.4, True,  (2,),  rng, base_slots=False, window_density=0.32)
-    mod_brutalist_slab(adds, cuts,  -96.2, -5.8, 0.0, 5.0,  6.8,  8.0, False, (),    rng)
     mod_brutalist_slab(adds, cuts,   96.4,  4.8, 0.0, 5.4,  7.4,  9.2, True,  (-2,), rng, base_slots=False, window_density=0.32)
     mod_brutalist_slab(adds, cuts,   96.4, -5.2, 0.0, 5.4,  6.8,  8.4, False, (),    rng)
     mod_brutalist_slab(adds, cuts,  105.4,  0.0, 0.0, 7.4, 16.5, 10.2, False, (),    rng)
