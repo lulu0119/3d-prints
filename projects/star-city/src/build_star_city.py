@@ -21,7 +21,7 @@ Target Printer: Bambu Lab X2D (Single-nozzle build volume 256 x 256 x 260 mm)
        * High-output enlarged side portals & windows on STAR • CITY + Ø10.0 mm Launch Silo
        * Low, quiet flanking buildings left of 'S' and right of 'Y'
   3. 03_vertical_rocket.stl — Optional Plug-in Centerpiece (Matte Charcoal or Translucent PLA):
-       * Strictly vertical 9.6 x 9.6 x 48.0 mm rocket + 8-flute exhaust plume dropping into Ø10 mm Silo
+       * Strictly vertical 9.6 x 9.6 x 34.5 mm scaled rocket + 8-flute exhaust plume dropping into Ø10 mm Silo
 
 All parts exported flat on Z = 0.0 mm, coaxial at (0, 0), for support-free Bambu Lab X2D printing.
 """
@@ -574,33 +574,92 @@ def build_letter_buildings():
     adds, cuts = [], []
     rng = np.random.default_rng(CITY_SEED + 101)
 
-    letter_heights = {
-        "S": 19.4, "T1": 20.0, "A": 20.6, "R": 19.8,
-        "C": 19.6, "I": 20.2, "T2": 19.8, "Y": 20.2,
-    }
-    stepped_tiers = {
-        "S":  [(-90.5, 5.5, -78.0, 11.0, 1.5), (-80.0, -11.0, -70.5, -5.5, 1.7)],
-        "T1": [(-63.0, 5.5, -54.5, 11.0, 1.8)],
-        "A":  [(-42.0, 4.0, -34.0, 11.0, 1.6)],
-        "R":  [(-26.5, -1.5, -20.5, 11.0, 1.8)],
-        "C":  [(9.5, -11.0, 15.8, 0.5, 1.8), (18.5, 6.0, 27.0, 11.0, 1.0)],
-        "I":  [(30.2, -1.5, 36.0, 11.0, 2.6)],
-        "T2": [(44.5, 5.5, 51.8, 11.0, 1.6)],
-        "Y":  [(65.0, -4.0, 72.0, 2.0, 1.8)],
+    # 3-tier architectural elevation (HIGH unchanged at 22.4 mm):
+    #   LOW (Green) = 14.4 mm | MID (Yellow, S only) = 18.4 mm | HIGH (Red) = 22.4 mm
+    #   All 7 two-tier letters (T1, A, R, C, I, T2, Y) use full LOW <-> HIGH contrast (14.4 <-> 22.4 mm);
+    #   only 3-tier letter S retains the middle 18.4 mm deck.
+    H_LOW, H_MID, H_HIGH = 14.4, 18.4, 22.4
+
+    # Exact HIGH (Red) masks per letter; "low": "rest" sets all non-HIGH parts directly to LOW (14.4 mm).
+    tier_masks = {
+        "S": {
+            "high": cs_rect(-91.0, 4.0, -70.0, 11.5),      # Top bar + upper-left bend (22.4 mm)
+            "low":  cs_rect(-91.0, -11.5, -81.2, -5.0),    # Left half of bottom bar (14.4 mm); middle = 18.4 mm
+        },
+        "T1": {
+            "high": cs_rect(-68.5, 5.6, -49.0, 11.5) + cs_rect(-62.0, -11.5, -55.5, -2.2),  # Top bar + lower stem
+            "low":  "rest",
+        },
+        "A": {
+            # Left leg up to crisp perpendicular cut at inner apex; apex + right leg = LOW
+            "high": cs_poly([(-50.0, -12.0), (-38.0, -12.0), (-38.0, 5.6), (-45.0, 7.8), (-50.0, 7.8)]),
+            "low":  "rest",
+        },
+        "R": {
+            # Middle crossbar + entire lower-right diagonal leg = HIGH; left stem + top bar + right bowl = LOW
+            "high": cs_poly([(-21.1, 2.75), (-14.2, 2.75), (-10.8, 0.25), (-8.5, -11.5), (-16.5, -11.5), (-21.1, -1.8)]),
+            "low":  "rest",
+        },
+        "C": {
+            "high": cs_rect(9.0, -11.5, 18.2, 0.5),        # Lower-left L-section = HIGH; upper half + right tip = LOW
+            "low":  "rest",
+        },
+        "I": {
+            "high": cs_rect(29.8, 0.6, 36.5, 11.5),        # Upper half = HIGH; lower half = LOW
+            "low":  "rest",
+        },
+        "T2": {
+            "high": cs_rect(45.0, -11.5, 51.2, 0.2),       # Lower ~65% of vertical stem = HIGH; top + upper stem = LOW
+            "low":  "rest",
+        },
+        "Y": {
+            "high": cs_rect(65.5, -11.5, 71.8, -6.6),      # Bottom foot of vertical stem = HIGH; V + upper stem = LOW
+            "low":  "rest",
+        },
     }
 
     for name, cs in letters.items():
-        lh = letter_heights[name]
-        adds.append(extrude_cs(cs, 0.0, lh))
-        for x0, y0, x1, y1, dz in stepped_tiers.get(name, []):
-            tier_cs = cs ^ cs_rect(x0, y0, x1, y1)
-            if not tier_cs.is_empty():
-                adds.append(extrude_cs(tier_cs, lh - 0.2, lh + dz))
+        spec = tier_masks[name]
+        high_mask = spec["high"]
+        low_mask = spec["low"]
 
+        high_cs = (cs ^ high_mask) if high_mask is not None else m3d.CrossSection()
+        if low_mask == "rest":
+            low_cs = cs - high_cs
+            mid_cs = m3d.CrossSection()
+        else:
+            low_cs = (cs ^ low_mask) if low_mask is not None else m3d.CrossSection()
+            mid_cs = cs - high_cs - low_cs
+
+        min_h = H_LOW if not low_cs.is_empty() else H_MID
+
+        # Base solid extrusion up to min_h, then clean stepped MID / HIGH decks
+        adds.append(extrude_cs(cs, 0.0, min_h))
+        if not mid_cs.is_empty() and H_MID > min_h + 1e-3:
+            adds.append(extrude_cs(mid_cs, min_h - 0.2, H_MID))
+        if not high_cs.is_empty():
+            adds.append(extrude_cs(high_cs, min_h - 0.2, H_HIGH))
+
+        # Stepped hollow internal light shafts — guarantees >= 2.2 mm solid opaque roof on every tier
+        # AND solid 1.25 mm opaque vertical step walls at every tier boundary (zero light leaks!):
+        #   Cavity 1 (full letter):   up to min_h - 2.2  (12.2 mm on Green letters, 16.2 mm on Yellow-min letters)
+        #   Cavity 2 (MID + HIGH):    up to H_MID - 2.4  (16.0 mm, setback 1.25 mm from Green step seam)
+        #   Cavity 3 (HIGH towers):   up to H_HIGH - 2.4 (20.0 mm, setback 1.25 mm from Mid/Green step seams)
         cs_core = cs.offset(-LETTER_WALL_T, m3d.JoinType.Miter)
-        z_cav_top = lh - 2.4
+        z_cav_base = min_h - (2.2 if min_h <= H_LOW + 0.1 else 2.4)
         if not cs_core.is_empty():
-            cuts.append(extrude_cs(cs_core, -0.5, z_cav_top))
+            cuts.append(extrude_cs(cs_core, -0.5, z_cav_base))
+
+        mid_high_cs = mid_cs + high_cs
+        if not mid_high_cs.is_empty() and H_MID > min_h + 1e-3:
+            mh_core = mid_high_cs.offset(-LETTER_WALL_T, m3d.JoinType.Miter)
+            if not mh_core.is_empty():
+                cuts.append(extrude_cs(mh_core, -0.5, H_MID - 2.4))
+
+        if not high_cs.is_empty():
+            high_core = high_cs.offset(-LETTER_WALL_T, m3d.JoinType.Miter)
+            if not high_core.is_empty():
+                cuts.append(extrude_cs(high_core, -0.5, H_HIGH - 2.4))
 
         for poly in cs.to_polygons():
             n = len(poly)
@@ -629,11 +688,22 @@ def build_letter_buildings():
                     s = margin + (bi + 0.5) * pitch
                     wx = float(p0[0]) + tx * s - nx * in_shift
                     wy = float(p0[1]) + ty * s - ny * in_shift
-                    cuts.append(box_centered(wx, wy, BASE_T, col_w, pierce_d, 3.6, edge_angle))
-                    for tier_idx, z_fl in enumerate((8.4, 12.6)):
-                        prob = 1.0 if tier_idx == 0 else 0.90
-                        if z_fl + 2.4 <= z_cav_top - 0.6 and rng.random() < prob:
-                            cuts.append(box_centered(wx, wy, z_fl, win_w, pierce_d, 2.4, edge_angle))
+                    # Ground portal + 1st upper window tier fit cleanly even under 14.4 mm Green roofs
+                    cuts.append(box_centered(wx, wy, BASE_T, col_w, pierce_d, 3.4, edge_angle))
+                    cuts.append(box_centered(wx, wy, 8.0, win_w, pierce_d, 2.2, edge_angle))
+
+                    # Check local roof tier around this bay with safety margin so upper windows never clip lower roofs
+                    probe = cs_rect(wx - 1.35, wy - 1.35, wx + 1.35, wy + 1.35)
+                    hits_low = (not low_cs.is_empty()) and (not (probe ^ low_cs).is_empty())
+                    hits_mid = (not mid_cs.is_empty()) and (not (probe ^ mid_cs).is_empty())
+                    in_high = (not high_cs.is_empty()) and (not (probe ^ high_cs).is_empty())
+
+                    # 2nd upper window tier (Z = 11.8 .. 14.0 mm) on MID & HIGH zones
+                    if (not hits_low) and rng.random() < 0.90:
+                        cuts.append(box_centered(wx, wy, 11.8, win_w, pierce_d, 2.2, edge_angle))
+                    # 3rd upper window tier (Z = 15.6 .. 17.6 mm) on tall 22.4 mm HIGH towers
+                    if in_high and (not hits_low) and (not hits_mid) and rng.random() < 0.85:
+                        cuts.append(box_centered(wx, wy, 15.6, win_w, pierce_d, 2.0, edge_angle))
 
     return adds, cuts
 
@@ -814,27 +884,36 @@ def build_layer2_city_top():
 # 7. PART 3: STRICTLY VERTICAL PLUG-IN LAUNCHING ROCKET
 # =============================================================================
 def build_part3_vertical_rocket():
+    """
+    Part 3: Sleek scaled-down vertical plug-in launching rocket (9.6 x 9.6 x 34.5 mm).
+    Proportioned to feel like a true miniature rocket lifting out of a massive brutalist city
+    while keeping 0.4 mm FDM nozzle strength (Ø2.1-2.5 mm fuselage, 0.80 mm thick 47.7-deg support-free fins).
+    """
     parts = []
-    base_ring = ring_z(0.0, 0.0, 0.0, 6.2, 2.8, SILO_R_IN - 0.20, segs=48)
+    # Base alignment collar (OD 9.60 mm -> 0.20 mm slip fit inside Ø10.0 mm Launch Silo; hollow center lets LED light flood up)
+    base_ring = ring_z(0.0, 0.0, 0.0, 5.5, 3.0, SILO_R_IN - 0.20, segs=48)
     parts.append(base_ring)
 
-    parts.append(frustum_z(0.0, 0.0, 2.0, 25.0, 3.8, 1.35, segs=24))
-    taper_env = frustum_z(0.0, 0.0, 1.5, 24.5, 4.4, 1.70, segs=32)
+    # 8-flute sculpted exhaust plume rising just above the 18.2 mm silo rim (Z = 1.5 .. 20.2 mm)
+    parts.append(frustum_z(0.0, 0.0, 1.5, 20.2, 3.4, 0.95, segs=24))
+    taper_env = frustum_z(0.0, 0.0, 1.2, 19.8, 4.2, 1.25, segs=32)
     for k in range(8):
-        fin = box_centered(0.0, 0.0, 2.0, 0.65, 8.8, 22.0, k * 45.0)
+        fin = box_centered(0.0, 0.0, 1.5, 0.60, 8.6, 18.5, k * 45.0)
         parts.append(fin ^ taper_env)
 
-    parts.append(frustum_z(0.0, 0.0, 24.5, 29.0, 1.85, 1.50, segs=32))
-    parts.append(frustum_z(0.0, 0.0, 29.0, 39.0, 1.50, 1.30, segs=32))
-    parts.append(frustum_z(0.0, 0.0, 39.0, 44.5, 1.30, 0.62, segs=32))
-    parts.append(frustum_z(0.0, 0.0, 44.5, 48.0, 0.62, 0.14, segs=32))
+    # Scaled sleek Soviet rocket body (Z = 19.6 .. 34.5 mm -> 14.9 mm fuselage, 16.3 mm above silo rim)
+    parts.append(frustum_z(0.0, 0.0, 19.6, 22.8, 1.25, 1.05, segs=32))  # Engine skirt / booster flare
+    parts.append(frustum_z(0.0, 0.0, 22.8, 29.0, 1.05, 0.92, segs=32))  # Main fuselage (Ø1.84-2.10 mm)
+    parts.append(frustum_z(0.0, 0.0, 29.0, 32.2, 0.92, 0.48, segs=32))  # Upper ogive taper
+    parts.append(frustum_z(0.0, 0.0, 32.2, 34.5, 0.48, 0.20, segs=32))  # Crisp 0.40 mm tip
 
+    # 4 swept delta tail fins (5.9 mm tip-to-tip span < Ø10 mm silo; 0.80 mm thick = 2x 0.4 mm wall; 47.7-deg support-free underside)
     for k in range(4):
-        fin_yz = [(1.35, 23.0), (4.2, 25.4), (3.8, 27.2), (1.35, 31.8)]
-        parts.append(prism_from_y_profile(fin_yz, -0.45, 0.45).rotate([0.0, 0.0, k * 90.0]))
+        fin_yz = [(0.90, 18.6), (2.95, 20.8), (2.65, 22.0), (0.90, 25.0)]
+        parts.append(prism_from_y_profile(fin_yz, -0.40, 0.40).rotate([0.0, 0.0, k * 90.0]))
 
-    full = batch_add(parts) - cyl_z(0.0, 0.0, -0.5, 6.0, 2.6, segs=32)
-    return full ^ cyl_z(0.0, 0.0, 0.0, 60.0, 20.0, segs=48)
+    full = batch_add(parts) - cyl_z(0.0, 0.0, -0.5, 5.2, 2.8, segs=32)
+    return full ^ cyl_z(0.0, 0.0, 0.0, 45.0, 20.0, segs=48)
 
 
 # =============================================================================

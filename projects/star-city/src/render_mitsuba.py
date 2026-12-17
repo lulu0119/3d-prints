@@ -6,7 +6,7 @@ Mitsuba 3 Physical Path-Tracing Renderer for the Final 2-Layer "STAR CITY" Lamp
 Loads the 3 final printable parts in exact assembled coordinates:
   - 01_base_housing.stl    (Z = 0.0 .. 31.5 mm)
   - 02_city_top.stl        (Z = 12.0 .. 40.0 mm)
-  - 03_vertical_rocket.stl (Z = 12.0 .. 60.0 mm)
+  - 03_vertical_rocket.stl (Z = 12.0 .. 46.5 mm)
 
 Usage:
   uv run --with mitsuba --with trimesh --with numpy --with pillow python projects/star-city/src/render_mitsuba.py
