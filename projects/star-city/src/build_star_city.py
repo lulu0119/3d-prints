@@ -286,42 +286,42 @@ def build_layer1_base_housing():
 
 
 # =============================================================================
-# 4. CLEAN SOVIET BRUTALIST MODULAR BUILDING ENGINE (FOR LAYER 2 CITY)
+# 4. AUTHENTIC SOVIET BRUTALIST & KHRUSHCHYOVKA ARCHITECTURAL ENGINE (LAYER 2)
 # =============================================================================
 def pierce_sheer_windows(
     cuts, cx, cy, angle_deg, w, d, z_start, z_cav_top, lit_sides, rng,
-    base_slots=True, window_density=0.85
+    base_slots=True, window_density=0.85, n_sections=None, win_h=1.85, floor_pitch=3.45
 ):
     cav_w = w - 2.0 * OPAQUE_WALL_T
     cav_d = d - 2.0 * OPAQUE_WALL_T
     if cav_w < 1.4 or cav_d < 1.4 or z_cav_top < z_start + 2.2:
         return
 
-    # Enlarged street-level base portals (Z = 3.0 .. 6.0 mm, 3.0 mm tall!)
+    # Street-level base portals (Z = 3.0 .. 5.8 mm)
     z_slot_b = BASE_T
-    z_slot_h = 3.0
+    z_slot_h = 2.85
 
-    # Enlarged upper pierced brutalist windows (2.0 mm tall, generous pitch!)
+    # Crisp uniform Soviet horizontal window bands
     tiers = []
-    zc = z_start + (4.2 if base_slots else 1.2)
-    while zc + 2.0 <= z_cav_top - 0.8:
-        tiers.append((zc, zc + 2.0))
-        zc += 3.7
+    zc = z_start + (3.6 if base_slots else 1.0)
+    while zc + win_h <= z_cav_top - 0.7:
+        tiers.append((zc, zc + win_h))
+        zc += floor_pitch
 
-    pierce_d = OPAQUE_WALL_T + 1.8
+    pierce_d = OPAQUE_WALL_T + 2.2
 
     for side in lit_sides:
         if side in (-1, 1):
             usable = cav_w - 0.35
             if usable < 1.2:
                 continue
-            n_bays = max(1, int(usable // 3.3))
+            n_bays = max(1, int(usable // 3.1))
             pitch = usable / n_bays
-            win_w = min(1.65, max(1.20, pitch * 0.52))
-            slot_w = min(2.05, max(1.30, pitch * 0.58))
+            win_w = min(1.55, max(1.15, pitch * 0.50))
+            slot_w = min(1.95, max(1.25, pitch * 0.56))
             y_mid = side * (d / 2.0 - OPAQUE_WALL_T / 2.0)
 
-            if base_slots and z_cav_top >= z_start + 2.6:
+            if base_slots and z_cav_top >= z_start + 2.5:
                 for bi in range(n_bays):
                     bx = -usable / 2.0 + (bi + 0.5) * pitch
                     cuts.append(box_centered(bx, y_mid, z_slot_b, slot_w, pierce_d, z_slot_h, 0.0)
@@ -340,111 +340,447 @@ def pierce_sheer_windows(
             usable = cav_d - 0.35
             if usable < 1.2:
                 continue
-            n_bays = max(1, int(usable // 3.3))
-            pitch = usable / n_bays
-            win_w = min(1.65, max(1.20, pitch * 0.52))
-            slot_w = min(2.05, max(1.30, pitch * 0.58))
+            # If modular pod'yezd sections are given, align window bays cleanly between pilasters!
+            if n_sections is not None and n_sections >= 2:
+                sec_len = d / n_sections
+                bay_ys = []
+                for si in range(n_sections):
+                    y_s0 = -d / 2.0 + si * sec_len
+                    y_s1 = y_s0 + sec_len
+                    # Clamp to cavity interior (stay clear of end walls + pilasters)
+                    lo = max(y_s0 + 0.65, -cav_d / 2.0 + 0.25)
+                    hi = min(y_s1 - 0.65,  cav_d / 2.0 - 0.25)
+                    span = hi - lo
+                    if span >= 1.15:
+                        sub = 2 if span >= 5.4 else 1
+                        sp = span / sub
+                        for k in range(sub):
+                            bay_ys.append((lo + (k + 0.5) * sp, min(1.55, max(1.15, sp * 0.54))))
+            else:
+                n_bays = max(1, int(usable // 3.1))
+                pitch = usable / n_bays
+                w_nom = min(1.55, max(1.15, pitch * 0.52))
+                bay_ys = [(-usable / 2.0 + (bi + 0.5) * pitch, w_nom) for bi in range(n_bays)]
+
             x_mid = s_sign * (w / 2.0 - OPAQUE_WALL_T / 2.0)
 
-            if base_slots and z_cav_top >= z_start + 2.6:
-                for bi in range(n_bays):
-                    by = -usable / 2.0 + (bi + 0.5) * pitch
+            if base_slots and z_cav_top >= z_start + 2.5:
+                for by, bw_loc in bay_ys:
+                    slot_w = min(1.90, bw_loc * 1.15)
                     cuts.append(box_centered(x_mid, by, z_slot_b, pierce_d, slot_w, z_slot_h, 0.0)
                                 .rotate([0.0, 0.0, angle_deg]).translate([cx, cy, 0.0]))
 
             for zb, zt in tiers:
-                for bi in range(n_bays):
+                for by, bw_loc in bay_ys:
                     if rng.random() > window_density:
                         continue
-                    by = -usable / 2.0 + (bi + 0.5) * pitch
-                    cuts.append(box_centered(x_mid, by, zb, pierce_d, win_w, zt - zb, 0.0)
+                    cuts.append(box_centered(x_mid, by, zb, pierce_d, bw_loc, zt - zb, 0.0)
                                 .rotate([0.0, 0.0, angle_deg]).translate([cx, cy, 0.0]))
 
 
-def add_clean_rooftop_massing(adds, cx, cy, z_roof, w, d, angle_deg, rng):
-    if w < 3.4 or d < 3.4:
-        return
-    style = int(rng.integers(0, 4))
-    parts = []
-    if style == 0:
-        if d >= w:
-            parts.append(box_centered(0.0, 0.0, z_roof - 0.2, w * 0.44, d * 0.78, rng.uniform(1.1, 2.1), 0.0))
-            parts.append(box_centered(0.0, d * 0.16, z_roof + 0.8, w * 0.64, d * 0.24, rng.uniform(0.9, 1.5), 0.0))
-        else:
-            parts.append(box_centered(0.0, 0.0, z_roof - 0.2, w * 0.78, d * 0.44, rng.uniform(1.1, 2.1), 0.0))
-            parts.append(box_centered(w * 0.16, 0.0, z_roof + 0.8, w * 0.24, d * 0.64, rng.uniform(0.9, 1.5), 0.0))
-    elif style == 1:
-        if d >= w * 1.35:
-            for frac in (-0.28, 0.0, 0.28):
-                bh = rng.uniform(0.9, 2.5)
-                parts.append(box_centered(0.0, frac * d, z_roof - 0.2, w * 0.88, d * 0.26, bh + 0.2, 0.0))
-        else:
-            parts.append(box_centered(0.0, 0.0, z_roof - 0.2, w * 0.64, d * 0.62, rng.uniform(1.3, 2.5), 0.0))
-    elif style == 2:
-        parts.append(box_centered(w * 0.14, d * 0.18, z_roof - 0.2, w * 0.46, d * 0.34, rng.uniform(1.5, 2.8), 0.0))
-        parts.append(box_centered(-w * 0.18, -d * 0.20, z_roof - 0.2, w * 0.30, d * 0.22, rng.uniform(0.9, 1.6), 0.0))
-    else:
-        rim = 0.78
-        for sx in (-1.0, 1.0):
-            parts.append(box_centered(sx * (w / 2.0 - rim / 2.0), 0.0, z_roof - 0.1, rim, d, 0.78, 0.0))
-        for sy in (-1.0, 1.0):
-            parts.append(box_centered(0.0, sy * (d / 2.0 - rim / 2.0), z_roof - 0.1, w, rim, 0.78, 0.0))
-        parts.append(box_centered(0.0, 0.0, z_roof - 0.2, w * 0.40, d * 0.36, rng.uniform(1.3, 2.2), 0.0))
-
+def _place_local(adds, parts, cx, cy, angle_deg):
     for p in parts:
         if p is not None:
             adds.append(p.rotate([0.0, 0.0, angle_deg]).translate([cx, cy, 0.0]))
 
 
-def mod_brutalist_slab(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng, podium=True, base_slots=True, window_density=0.85, win_rng=None):
+def add_soviet_panel_roof(adds, cx, cy, z_roof, w, d, angle_deg, rng, roof_style="panel_flat", n_sec=3):
+    """
+    Authentic Soviet Khrushchyovka / Brezhnevka roofline details (100% solid & support-free):
+      - 'gable':      Classic 5-story Khrushchyovka shallow-pitched gable ridge + firewall section ribs + vent stacks
+      - 'panel_flat': Flat Soviet panelka roof with modular section pads, dark expansion seams & elevator headhouses
+      - 'stair_core': Panel roof + rhythmic rooftop elevator/stairwell machine rooms aligned to pod'yezd sections
+    """
+    if w < 3.4 or d < 3.4:
+        return
+    parts = []
+    n_sec = max(2, min(5, int(n_sec)))
+    sec_len = d / n_sec
+
+    if roof_style == "gable":
+        # Low longitudinal pitched Khrushchyovka concrete ridge (22-28 deg -> zero overhang!)
+        hw = max(1.2, (w - 0.55) / 2.0)
+        ridge_h = min(1.45, max(0.95, hw * 0.48))
+        xz_ridge = [(-hw, z_roof - 0.15), (hw, z_roof - 0.15), (0.0, z_roof + ridge_h)]
+        parts.append(prism_from_x_profile(xz_ridge, -d / 2.0 + 0.35, d / 2.0 - 0.35))
+        # Crisp transverse firewall / expansion-joint ribs dividing the gable into Soviet sections
+        for si in range(1, n_sec):
+            ys = -d / 2.0 + si * sec_len
+            parts.append(box_centered(0.0, ys, z_roof - 0.1, w - 0.25, 0.72, ridge_h + 0.32, 0.0))
+        # Rhythmic chimney / ventilation duct boxes along the ridge (classic Khrushchyovka!)
+        for si in range(n_sec):
+            ym = -d / 2.0 + (si + 0.5) * sec_len
+            if si % 2 == 0 or n_sec <= 3:
+                parts.append(box_centered(0.0, ym, z_roof + ridge_h * 0.45, 1.15, 1.35, ridge_h * 0.55 + 0.85, 0.0))
+
+    elif roof_style == "stair_core":
+        # Raised modular roof panels with crisp 0.75 mm transverse shadow seams
+        for si in range(n_sec):
+            ym = -d / 2.0 + (si + 0.5) * sec_len
+            parts.append(box_centered(0.0, ym, z_roof - 0.15, w - 0.35, max(1.2, sec_len - 0.78), 0.62, 0.0))
+        # Symmetrical rooftop elevator/stairwell headhouses (лифтовая шахта) at each section
+        for si in range(n_sec):
+            ym = -d / 2.0 + (si + 0.5) * sec_len
+            if n_sec <= 3 or (si % 2 == 0) or (si == n_sec - 1):
+                parts.append(box_centered(w * 0.06, ym, z_roof + 0.25, min(2.4, w * 0.46), min(2.2, sec_len * 0.44), rng.uniform(1.1, 1.65), 0.0))
+
+    else:  # "panel_flat"
+        # Clean Soviet perimeter parapet + segmented concrete roof bays + twin elevator penthouses
+        rim = 0.68
+        for sx in (-1.0, 1.0):
+            parts.append(box_centered(sx * (w / 2.0 - rim / 2.0), 0.0, z_roof - 0.1, rim, d, 0.68, 0.0))
+        for sy in (-1.0, 1.0):
+            parts.append(box_centered(0.0, sy * (d / 2.0 - rim / 2.0), z_roof - 0.1, w, rim, 0.68, 0.0))
+        # Transverse raised panel bays with dark expansion seams (super legible from overhead!)
+        inner_w = max(1.4, w - 2.0 * rim - 0.35)
+        for si in range(n_sec):
+            ym = -d / 2.0 + (si + 0.5) * sec_len
+            bay_d = max(1.0, sec_len - 0.85)
+            if abs(ym) + bay_d / 2.0 < d / 2.0 - rim + 0.1:
+                parts.append(box_centered(0.0, ym, z_roof - 0.1, inner_w, bay_d, 0.42, 0.0))
+        # 2 symmetric elevator headhouses (or 1 central on short slabs)
+        if d >= 13.0:
+            for frac in (-0.27, 0.27):
+                parts.append(box_centered(0.0, frac * d, z_roof - 0.1, min(2.5, w * 0.48), 2.3, rng.uniform(1.2, 1.85), 0.0))
+        else:
+            parts.append(box_centered(0.0, 0.0, z_roof - 0.1, min(2.4, w * 0.48), min(2.4, d * 0.34), rng.uniform(1.1, 1.6), 0.0))
+
+    _place_local(adds, parts, cx, cy, angle_deg)
+
+
+def mod_khrushchyovka(
+    adds, cuts, cx, cy, angle_deg, w, d, h, rng,
+    lit=True, lit_sides=(2, -2, -1, 1), roof_style="gable",
+    stair_side=0, podium=True, base_slots=True, window_density=0.88, win_rng=None
+):
+    """
+    Iconic Soviet 5-story prefab panel housing block (赫鲁晓夫楼 / Хрущёвка):
+      - Long slender bar (w ~ 5.4..6.2 mm, d ~ 13..24 mm, aspect ratio 2.5:1 to 4:1)
+      - Full-height vertical concrete panel pilasters dividing into modular pod'yezd sections
+      - Optional full-height protruding entrance/stairwell cores along one flank (zero overhang!)
+      - Authentic shallow-gable OR segmented panel-flat roof with transverse seams & vents
+      - 100% single straight vertical hollow shaft -> ZERO mid-air overhang rings!
+    """
     z_curb = BASE_T + CURB_H
+    n_sec = max(2, min(5, int(round(d / 4.8))))
+    sec_len = d / n_sec
+
+    local_adds = []
     if podium:
-        adds.append(box_centered(cx, cy, 0.0, w + 1.0, d + 1.0, z_curb, angle_deg))
-    adds.append(box_centered(cx, cy, 0.0, w, d, h, angle_deg))
+        local_adds.append(box_centered(0.0, 0.0, 0.0, w + 0.9, d + 0.9, z_curb, 0.0))
+    local_adds.append(box_centered(0.0, 0.0, 0.0, w, d, h, 0.0))
 
-    if d >= 14.0 and rng.random() < 0.70:
-        rad = math.radians(angle_deg)
-        end_sgn = rng.choice([-1.0, 1.0])
-        sub_w = w * 0.92
-        sub_d = d * 0.36
-        sub_h = h + rng.uniform(1.8, 3.8)
-        dy_l = end_sgn * (d - sub_d) * 0.44
-        sx, sy = cx - dy_l * math.sin(rad), cy + dy_l * math.cos(rad)
-        adds.append(box_centered(sx, sy, h - 0.4, sub_w, sub_d, sub_h - h + 0.4, angle_deg))
-        add_clean_rooftop_massing(adds, sx, sy, sub_h, sub_w, sub_d, angle_deg, rng)
-    else:
-        add_clean_rooftop_massing(adds, cx, cy, h, w, d, angle_deg, rng)
+    # Full-height vertical precast concrete panel pilasters at every section seam (zero overhang!)
+    for si in range(1, n_sec):
+        ys = -d / 2.0 + si * sec_len
+        local_adds.append(box_centered(0.0, ys, 0.0, w + 0.72, 0.78, h, 0.0))
 
-    # Keep small rooftop sub-steps solid so the main slab ceiling is a single clean straight bridge
+    # Optional Soviet exterior stairwell / pod'yezd vertical cores (stair_side in {-1, +1})
+    if stair_side in (-1, 1) and d >= 12.0:
+        core_count = 2 if d < 18.5 else 3
+        for ci in range(core_count):
+            frac = (-0.28 + 0.56 * ci / max(1, core_count - 1)) if core_count > 1 else 0.0
+            local_adds.append(box_centered(
+                stair_side * (w / 2.0 + 0.28), frac * d, 0.0,
+                0.92, 1.95, h + 0.95, 0.0
+            ))
+
+    _place_local(adds, local_adds, cx, cy, angle_deg)
+    add_soviet_panel_roof(adds, cx, cy, h, w, d, angle_deg, rng, roof_style=roof_style, n_sec=n_sec)
+
+    if lit:
+        w_rng = rng if win_rng is None else win_rng
+        cw, cd = w - 2.0 * OPAQUE_WALL_T, d - 2.0 * OPAQUE_WALL_T
+        z_cav = h - ROOF_OPAQUE_T
+        if cw >= 2.2 and cd >= 2.2 and z_cav >= z_curb + 2.2:
+            cuts.append(box_centered(cx, cy, -0.5, cw, cd, z_cav + 0.5, angle_deg))
+            pierce_sheer_windows(
+                cuts, cx, cy, angle_deg, w, d, z_curb, z_cav, lit_sides, w_rng,
+                base_slots=base_slots, window_density=window_density,
+                n_sections=n_sec, win_h=1.75, floor_pitch=3.25
+            )
+
+
+def mod_brezhnevka_slab(
+    adds, cuts, cx, cy, angle_deg, w, d, h, rng,
+    lit=True, lit_sides=(2, -2, -1, 1), end_step=False, win_rng=None
+):
+    """
+    Tall Late-Soviet Prefab Panel Tower Slab (勃列日涅夫高层板楼 / 巨型长条板楼):
+      - Tall, commanding slender slab (w ~ 5.8..6.8 mm, d ~ 18..25 mm, h ~ 17..23 mm)
+      - Bold transverse panel-section roof bays, perimeter parapet, twin elevator headhouses
+      - Full-height vertical concrete loggia/stairwell fins along the flanks (zero overhang!)
+      - 100% single straight vertical hollow shaft -> ZERO mid-air overhang rings!
+    """
+    z_curb = BASE_T + CURB_H
+    n_sec = max(3, min(5, int(round(d / 5.0))))
+    sec_len = d / n_sec
+
+    local_adds = [
+        box_centered(0.0, 0.0, 0.0, w + 1.0, d + 1.0, z_curb, 0.0),
+        box_centered(0.0, 0.0, 0.0, w, d, h, 0.0),
+    ]
+    # Crisp precast structural pilasters dividing sections
+    for si in range(1, n_sec):
+        ys = -d / 2.0 + si * sec_len
+        local_adds.append(box_centered(0.0, ys, 0.0, w + 0.80, 0.85, h, 0.0))
+
+    # Optional stepped top mechanical penthouse at outer end (solid cap -> zero overhang!)
+    if end_step and d >= 16.0:
+        sub_d = d * 0.30
+        sub_h = h + rng.uniform(1.8, 2.8)
+        local_adds.append(box_centered(0.0, (d - sub_d) * 0.45, h - 0.3, w * 0.90, sub_d, sub_h - h + 0.3, 0.0))
+        local_adds.append(box_centered(0.0, (d - sub_d) * 0.45, sub_h - 0.1, w * 0.48, sub_d * 0.42, 1.35, 0.0))
+
+    _place_local(adds, local_adds, cx, cy, angle_deg)
+    add_soviet_panel_roof(adds, cx, cy, h, w, d, angle_deg, rng, roof_style="panel_flat", n_sec=n_sec)
+
     if lit:
         w_rng = rng if win_rng is None else win_rng
         cw, cd = w - 2.0 * OPAQUE_WALL_T, d - 2.0 * OPAQUE_WALL_T
         z_cav = h - ROOF_OPAQUE_T
         if cw >= 2.2 and cd >= 2.2 and z_cav >= z_curb + 2.4:
             cuts.append(box_centered(cx, cy, -0.5, cw, cd, z_cav + 0.5, angle_deg))
-            pierce_sheer_windows(cuts, cx, cy, angle_deg, w, d, z_curb, z_cav, lit_sides, w_rng, base_slots=base_slots, window_density=window_density)
+            pierce_sheer_windows(
+                cuts, cx, cy, angle_deg, w, d, z_curb, z_cav, lit_sides, w_rng,
+                base_slots=True, window_density=0.88,
+                n_sections=n_sec, win_h=1.85, floor_pitch=3.40
+            )
+
+
+def mod_soviet_courtyard(
+    adds, cuts, cx, cy, angle_deg, span_w, span_d, h, rng,
+    variant="U", wing_w=5.5, open_inner=True, lit_sides=(2, -2, -1, 1)
+):
+    """
+    Authentic Soviet Constructivist / Mikrorayon Courtyard Complex (H / U / L / T shapes):
+      - Built strictly from slender Soviet panel wings (wing_w ~ 5.4..5.8 mm), enclosing crisp courtyards!
+      - Every wing gets an INDEPENDENT straight vertical light shaft separated by full-height
+        OPAQUE_WALL_T (1.50 mm) load-bearing junction walls -> ZERO mid-air overhang rings!
+    """
+    z_curb = BASE_T + CURB_H
+    rad = math.radians(angle_deg)
+    ca, sa = math.cos(rad), math.sin(rad)
+
+    def to_world(lx, ly):
+        return (cx + lx * ca - ly * sa, cy + lx * sa + ly * ca)
+
+    # Shared base plinth under courtyard wings
+    adds.append(box_centered(cx, cy, 0.0, span_w + 0.9, span_d + 0.9, z_curb, angle_deg))
+
+    if variant in ("U", "H"):
+        x_off = (span_w - wing_w) / 2.0
+        gap_x = span_w - 2.0 * wing_w
+        # Left & Right parallel radial wings
+        for sgn, dh in ((-1.0, 0.0), (1.0, -0.6)):
+            wx, wy = to_world(sgn * x_off, 0.0)
+            mod_khrushchyovka(
+                adds, cuts, wx, wy, angle_deg, wing_w, span_d, h + dh, rng,
+                lit=True, lit_sides=(2, -2, -1, 1),
+                roof_style=("panel_flat" if variant == "H" else "stair_core"),
+                podium=False, window_density=0.86
+            )
+        # Connecting crossbar wing (at outer end for U-open-inner, inner end for U-open-outer, or mid for H)
+        bar_d = min(5.6, max(4.8, span_d * 0.30))
+        if variant == "H":
+            by_loc = 0.0
+            h_bar = max(z_curb + 5.2, h * 0.80)
+        else:
+            by_loc = ((span_d - bar_d) / 2.0) if open_inner else (-(span_d - bar_d) / 2.0)
+            h_bar = max(z_curb + 5.2, h * 0.86)
+        bx, by = to_world(0.0, by_loc)
+        bar_full_w = gap_x + 1.0  # overlaps cleanly into both side wings
+        adds.append(box_centered(bx, by, 0.0, bar_full_w, bar_d, h_bar, angle_deg))
+        add_soviet_panel_roof(adds, bx, by, h_bar, bar_full_w, bar_d, angle_deg, rng, roof_style="panel_flat", n_sec=2)
+        # Hollow crossbar independently ONLY if gap_x provides >= 2.2 mm shaft after full 1.50 mm shear walls
+        cw_b = gap_x - 2.0 * OPAQUE_WALL_T
+        cd_b = bar_d - 2.0 * OPAQUE_WALL_T
+        z_cb = h_bar - ROOF_OPAQUE_T
+        if cw_b >= 2.2 and cd_b >= 2.2 and z_cb >= z_curb + 2.2:
+            cuts.append(box_centered(bx, by, -0.5, cw_b, cd_b, z_cb + 0.5, angle_deg))
+            pierce_sheer_windows(cuts, bx, by, angle_deg, gap_x, bar_d, z_curb, z_cb, (-1, 1), rng, base_slots=True, window_density=0.85)
+
+    elif variant == "T":
+        # Cruciform / T-shaped Soviet Research Institute: tall slender central spine + symmetrical crossbar wings
+        spine_w = 5.8
+        mod_brezhnevka_slab(adds, cuts, cx, cy, angle_deg, spine_w, span_d, h, rng, lit=True, lit_sides=(2, -2, -1, 1))
+        bar_d = min(6.0, max(5.4, span_d * 0.32))
+        by_loc = (span_d * 0.14) if open_inner else (-span_d * 0.14)
+        h_bar = max(z_curb + 5.4, h * 0.78)
+        arm_len = (span_w - spine_w) / 2.0
+        for sgn in (-1.0, 1.0):
+            ax_loc = sgn * (spine_w / 2.0 + arm_len / 2.0 - 0.25)
+            aw = arm_len + 0.5
+            ax, ay = to_world(ax_loc, by_loc)
+            adds.append(box_centered(ax, ay, 0.0, aw, bar_d, h_bar, angle_deg))
+            add_soviet_panel_roof(adds, ax, ay, h_bar, aw, bar_d, angle_deg, rng, roof_style="panel_flat", n_sec=2)
+            # Independent vertical shaft starting OPAQUE_WALL_T strictly outside spine!
+            cav_len = arm_len - 2.0 * OPAQUE_WALL_T
+            cav_d = bar_d - 2.0 * OPAQUE_WALL_T
+            z_cb = h_bar - ROOF_OPAQUE_T
+            if cav_len >= 2.2 and cav_d >= 2.2 and z_cb >= z_curb + 2.2:
+                cx_a = sgn * (spine_w / 2.0 + arm_len / 2.0)
+                cax, cay = to_world(cx_a, by_loc)
+                cuts.append(box_centered(cax, cay, -0.5, cav_len, cav_d, z_cb + 0.5, angle_deg))
+                pierce_sheer_windows(
+                    cuts, cax, cay, angle_deg, arm_len, bar_d, z_curb, z_cb,
+                    (-1, 1, 2 if sgn > 0 else -2), rng, base_slots=True, window_density=0.84
+                )
+
+    else:  # "L" / Г-shaped Soviet corner courtyard block
+        x_main = -(span_w - wing_w) / 2.0
+        mx, my = to_world(x_main, 0.0)
+        mod_khrushchyovka(
+            adds, cuts, mx, my, angle_deg, wing_w, span_d, h, rng,
+            lit=True, lit_sides=(2, -2, -1, 1), roof_style="stair_core",
+            podium=False, window_density=0.88
+        )
+        wing2_len = span_w - wing_w
+        wing2_d = min(5.8, max(5.4, span_d * 0.34))
+        by_loc = ((span_d - wing2_d) / 2.0) if open_inner else (-(span_d - wing2_d) / 2.0)
+        h2 = max(z_curb + 5.2, h * 0.78)
+        w2_cx = -span_w / 2.0 + wing_w + wing2_len / 2.0 - 0.25
+        wx2, wy2 = to_world(w2_cx, by_loc)
+        adds.append(box_centered(wx2, wy2, 0.0, wing2_len + 0.5, wing2_d, h2, angle_deg))
+        add_soviet_panel_roof(adds, wx2, wy2, h2, wing2_len + 0.5, wing2_d, angle_deg, rng, roof_style="gable", n_sec=2)
+        cw2 = wing2_len - 2.0 * OPAQUE_WALL_T
+        cd2 = wing2_d - 2.0 * OPAQUE_WALL_T
+        z_c2 = h2 - ROOF_OPAQUE_T
+        if cw2 >= 2.2 and cd2 >= 2.2 and z_c2 >= z_curb + 2.2:
+            c2x_l = -span_w / 2.0 + wing_w + wing2_len / 2.0
+            c2x, c2y = to_world(c2x_l, by_loc)
+            cuts.append(box_centered(c2x, c2y, -0.5, cw2, cd2, z_c2 + 0.5, angle_deg))
+            pierce_sheer_windows(cuts, c2x, c2y, angle_deg, wing2_len, wing2_d, z_curb, z_c2, (-1, 1, 2), rng, base_slots=True, window_density=0.84)
+
+
+def mod_stalinist_hero(adds, cuts, cx, cy, angle_deg, w, d, h, rng):
+    """
+    12 o'clock Monumental Stalinist-Brutalist Soviet Space HQ Complex (斯大林阶梯主楼巨构):
+      - Matches the unmistakable stepped multi-ribbed northern hero landmark directly above A-R
+      - Deep central tall axial tower spine (h = 25.5 mm) flanked by 3 symmetric pairs of
+        stepped concrete side wings/buttresses + transverse shadow joints + high crown cap
+      - Hollowed via one deep straight central vertical shaft -> ZERO mid-air overhang rings!
+    """
+    z_curb = BASE_T + CURB_H
+    spine_w = max(6.8, w * 0.54)
+    wing_span = w
+    h_wings = h * 0.68
+    h_mid = h * 0.86
+
+    local_adds = [
+        box_centered(0.0, 0.0, 0.0, wing_span + 1.0, d + 1.0, z_curb, 0.0),
+        # Tall central axial spine
+        box_centered(0.0, 0.0, 0.0, spine_w, d, h_mid, 0.0),
+        # Monumental stepped central crown rising above the spine (solid cap -> zero overhang!)
+        box_centered(0.0, 0.0, h_mid - 0.3, spine_w * 0.86, d * 0.62, h - h_mid + 0.3, 0.0),
+        box_centered(0.0, 0.0, h - 0.2, spine_w * 0.56, d * 0.34, 1.85, 0.0),
+    ]
+    # 3 symmetric pairs of stepped Stalinist concrete flanking wings with recessed light courts between them!
+    for frac, wf, df, hf in [
+        (-0.33, 0.94, 0.22, h_wings * 0.94),
+        ( 0.00, 1.00, 0.28, h_wings * 1.06),
+        ( 0.33, 0.92, 0.22, h_wings * 0.90),
+    ]:
+        local_adds.append(box_centered(0.0, frac * d, 0.0, wing_span * wf, d * df, hf, 0.0))
+        # Crisp modular roof panel pads on each side wing (twin-bay Soviet rhythm)
+        for sx in (-1.0, 1.0):
+            local_adds.append(box_centered(sx * (wing_span * wf * 0.35), frac * d, hf - 0.1, wing_span * 0.22, d * df * 0.72, 0.65, 0.0))
+
+    # Transverse monumental cornice ribs across the spine
+    for frac in (-0.17, 0.17):
+        local_adds.append(box_centered(0.0, frac * d, 0.0, spine_w + 1.1, 0.90, h_mid + 0.45, 0.0))
+
+    _place_local(adds, local_adds, cx, cy, angle_deg)
+
+    # Clean single straight central vertical shaft through the full spine (Z = -0.5 .. h_mid - ROOF_OPAQUE_T)
+    cw, cd = spine_w - 2.0 * OPAQUE_WALL_T, d - 2.0 * OPAQUE_WALL_T
+    z_cav = h_mid - ROOF_OPAQUE_T
+    if cw >= 2.2 and cd >= 2.2 and z_cav >= z_curb + 2.6:
+        cuts.append(box_centered(cx, cy, -0.5, cw, cd, z_cav + 0.5, angle_deg))
+        # Pierce dramatic windows on front/back ends AND into the recessed flank notches between side wings
+        pierce_sheer_windows(cuts, cx, cy, angle_deg, spine_w, d, z_curb, z_cav, (-1, 1, 2, -2), rng, base_slots=True, window_density=0.90, n_sections=4)
+
+
+def mod_curved_nose_slab(adds, cuts, cx, cy, angle_deg, w, d, h, rng, curve_side=1, lit_sides=(2, -2, -1, 1)):
+    """
+    Soviet Modernist Curved-Flank Pavilion Slab (苏联现代主义弧面长条楼):
+      - Matches the unmistakable twin curved-outer-edge brutalist slabs at ~2 o'clock in Star City!
+      - One long flank gently bows outward in a smooth 6-segment brutalist concrete arc (Z = 0..h, zero overhang!)
+      - Hollowed via clean inscribed straight vertical shaft -> ZERO mid-air overhang rings!
+    """
+    z_curb = BASE_T + CURB_H
+    hw, hd = w / 2.0, d / 2.0
+    bulge = 1.65
+
+    # Build 2D convex bow-flank polygon in local (X, Y)
+    n_arc = 7
+    pts = []
+    if curve_side >= 0:
+        pts.append((-hw, -hd))
+        pts.append(( hw, -hd))
+        for k in range(1, n_arc):
+            t = k / n_arc
+            yy = -hd + t * d
+            xx = hw + bulge * math.sin(math.pi * t)
+            pts.append((xx, yy))
+        pts.append(( hw,  hd))
+        pts.append((-hw,  hd))
+    else:
+        pts.append((-hw, -hd))
+        pts.append(( hw, -hd))
+        pts.append(( hw,  hd))
+        pts.append((-hw,  hd))
+        for k in range(1, n_arc):
+            t = k / n_arc
+            yy = hd - t * d
+            xx = -hw - bulge * math.sin(math.pi * t)
+            pts.append((xx, yy))
+
+    body_cs = cs_poly(pts)
+    plinth_cs = body_cs.offset(0.45, m3d.JoinType.Miter)
+    local_adds = [
+        extrude_cs(plinth_cs, 0.0, z_curb),
+        extrude_cs(body_cs, 0.0, h),
+    ]
+    # Crisp transverse Soviet roof bay ribs across the slab
+    n_sec = max(3, int(round(d / 5.0)))
+    for si in range(1, n_sec):
+        ys = -hd + si * (d / n_sec)
+        local_adds.append(box_centered(curve_side * 0.4, ys, h - 0.1, w + bulge * 0.55, 0.78, 0.65, 0.0))
+    # Twin elevator penthouses along centerline
+    for frac in (-0.24, 0.24):
+        local_adds.append(box_centered(curve_side * 0.25, frac * d, h - 0.1, w * 0.48, 2.3, 1.55, 0.0))
+
+    _place_local(adds, local_adds, cx, cy, angle_deg)
+
+    # Clean straight rectangular cavity strictly inside the base rectangle (zero overhang!)
+    cw, cd = w - 2.0 * OPAQUE_WALL_T, d - 2.0 * OPAQUE_WALL_T
+    z_cav = h - ROOF_OPAQUE_T
+    if cw >= 2.2 and cd >= 2.2 and z_cav >= z_curb + 2.2:
+        cuts.append(box_centered(cx, cy, -0.5, cw, cd, z_cav + 0.5, angle_deg))
+        # Pierce the straight flank + both ends (curved flank is thicker, keep straight flank & ends crisp!)
+        straight_side = -2 if curve_side >= 0 else 2
+        pierce_sheer_windows(cuts, cx, cy, angle_deg, w, d, z_curb, z_cav, (straight_side, -1, 1), rng, base_slots=True, window_density=0.90, n_sections=n_sec)
 
 
 def mod_stepped_tower(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng, win_rng=None):
     z_curb = BASE_T + CURB_H
-    adds.append(box_centered(cx, cy, 0.0, w + 1.1, d + 1.1, z_curb, angle_deg))
+    adds.append(box_centered(cx, cy, 0.0, w + 1.0, d + 1.0, z_curb, angle_deg))
 
-    h1 = max(z_curb + 4.9, h * 0.52)
-    h2 = min(h, max(h1 + 3.2, h * 0.82))
+    h1 = max(z_curb + 4.9, h * 0.56)
+    h2 = min(h, max(h1 + 3.2, h * 0.84))
     h3 = h
     adds.append(box_centered(cx, cy, 0.0, w, d, h1, angle_deg))
     w2, d2 = max(4.6, w * 0.80), max(4.6, d * 0.78)
     if h2 > h1 + 0.4:
         adds.append(box_centered(cx, cy, h1 - 0.4, w2, d2, h2 - h1 + 0.4, angle_deg))
-    w3, d3 = max(3.6, w * 0.58), max(3.6, d * 0.54)
+    w3, d3 = max(3.4, w * 0.56), max(3.4, d * 0.52)
     if h3 > h2 + 0.4:
         adds.append(box_centered(cx, cy, h2 - 0.4, w3, d3, h3 - h2 + 0.4, angle_deg))
-        add_clean_rooftop_massing(adds, cx, cy, h3, w3, d3, angle_deg, rng)
+        add_soviet_panel_roof(adds, cx, cy, h3, w3, d3, angle_deg, rng, roof_style="panel_flat", n_sec=2)
     else:
-        add_clean_rooftop_massing(adds, cx, cy, h2, w2, d2, angle_deg, rng)
+        add_soviet_panel_roof(adds, cx, cy, h2, w2, d2, angle_deg, rng, roof_style="panel_flat", n_sec=2)
 
-    # Support-free hollowing: Tier 1 tapers smoothly at <=39 deg (internal corbelled vault)
-    # into Tier 2 (ZERO floating mid-air rings!), while the small Tier 3 crown stays solid.
     if lit:
         w_rng = rng if win_rng is None else win_rng
         cw1, cd1 = w - 2.0 * OPAQUE_WALL_T, d - 2.0 * OPAQUE_WALL_T
@@ -472,107 +808,6 @@ def mod_stepped_tower(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rn
                 pierce_sheer_windows(cuts, cx, cy, angle_deg, w, d, z_curb, z1_top, lit_sides, w_rng, base_slots=True, window_density=0.88)
 
 
-def mod_terraced_radial(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng, win_rng=None):
-    z_curb = BASE_T + CURB_H
-    adds.append(box_centered(cx, cy, 0.0, w + 1.0, d + 1.0, z_curb, angle_deg))
-
-    t1_h = max(z_curb + 4.9, h * 0.56)
-    t2_h = min(h, max(t1_h + 3.0, h * 0.80))
-    t3_h = h
-    adds.append(box_centered(cx, cy, 0.0, w, d, t1_h, angle_deg))
-
-    rad = math.radians(angle_deg)
-    def shift_y(dy_l):
-        return (cx - dy_l * math.sin(rad), cy + dy_l * math.cos(rad))
-
-    w2 = w * 0.94
-    d2 = d * 0.68
-    dy2 = (d - d2) * 0.46
-    c2x, c2y = shift_y(dy2)
-    adds.append(box_centered(c2x, c2y, t1_h - 0.4, w2, d2, t2_h - t1_h + 0.4, angle_deg))
-
-    d3 = d * 0.38
-    c3x, c3y = shift_y((d - d3) * 0.46)
-    if t3_h > t2_h + 0.4:
-        adds.append(box_centered(c3x, c3y, t2_h - 0.4, w * 0.86, d3, t3_h - t2_h + 0.4, angle_deg))
-        add_clean_rooftop_massing(adds, c3x, c3y, t3_h, w * 0.86, d3, angle_deg, rng)
-    else:
-        add_clean_rooftop_massing(adds, c2x, c2y, t2_h, w2, d2, angle_deg, rng)
-
-    # Support-free dual-shaft hollowing:
-    #   - Back Cavity goes straight up from Z=-0.5 to t2_h - ROOF_OPAQUE_T inside Tier 2 (zero overhang!)
-    #   - Front Cavity goes straight up from Z=-0.5 to t1_h - ROOF_OPAQUE_T under Tier 1 terrace,
-    #     separated by a full 1.50 mm load-bearing wall directly under Tier 2's front facade!
-    #   - Small Tier 3 top penthouse stays solid.
-    if lit:
-        w_rng = rng if win_rng is None else win_rng
-        z1_top = t1_h - ROOF_OPAQUE_T
-        z2_top = t2_h - ROOF_OPAQUE_T
-        cw2, cd2 = w2 - 2.0 * OPAQUE_WALL_T, d2 - 2.0 * OPAQUE_WALL_T
-        if cw2 >= 2.2 and cd2 >= 2.2 and z2_top >= z_curb + 2.4:
-            cuts.append(box_centered(c2x, c2y, -0.5, cw2, cd2, z2_top + 0.5, angle_deg))
-            pierce_sheer_windows(cuts, c2x, c2y, angle_deg, w, d2, z_curb, z1_top, (2, -2), w_rng, base_slots=True, window_density=0.85)
-            pierce_sheer_windows(cuts, c2x, c2y, angle_deg, w2, d2, t1_h + 0.3, z2_top, (-1, 2, -2), w_rng, base_slots=False, window_density=0.82)
-
-        y_t2_front = dy2 - d2 / 2.0
-        y_f_lo = -d / 2.0 + OPAQUE_WALL_T
-        cd_f = y_t2_front - y_f_lo
-        cw1 = w - 2.0 * OPAQUE_WALL_T
-        if cw1 >= 2.2 and cd_f >= 2.2 and z1_top >= z_curb + 2.4:
-            dy_f = (y_f_lo + y_t2_front) / 2.0
-            cfx, cfy = shift_y(dy_f)
-            cuts.append(box_centered(cfx, cfy, -0.5, cw1, cd_f, z1_top + 0.5, angle_deg))
-            # Pierce front street facade (-1) and side facades (2, -2) into the Front Cavity
-            d_f_eff = cd_f + 2.0 * OPAQUE_WALL_T
-            pierce_sheer_windows(cuts, cfx, cfy, angle_deg, w, d_f_eff, z_curb, z1_top, (-1, 2, -2), w_rng, base_slots=True, window_density=0.85)
-        elif cw2 >= 2.2 and cd2 >= 2.2 and z1_top >= z_curb + 2.4:
-            # Short Ring 1 terraced block (front terrace too narrow to hollow separately): keep front solid
-            pass
-
-
-def mod_courtyard_u(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng, win_rng=None):
-    z_curb = BASE_T + CURB_H
-    adds.append(box_centered(cx, cy, 0.0, w + 1.0, d + 1.0, z_curb, angle_deg))
-    if d < 11.0 or w < 7.2:
-        mod_brutalist_slab(adds, cuts, cx, cy, angle_deg, w, d, h, lit, lit_sides, rng, podium=False, win_rng=win_rng)
-        return
-
-    rad = math.radians(angle_deg)
-    def to_world(lx, ly):
-        return (cx + lx * math.cos(rad) - ly * math.sin(rad),
-                cy + lx * math.sin(rad) + ly * math.cos(rad))
-
-    w1, d1 = w * 0.48, d
-    x1, y1 = to_world(-w * 0.25, 0.0)
-    adds.append(box_centered(x1, y1, 0.0, w1, d1, h, angle_deg))
-    add_clean_rooftop_massing(adds, x1, y1, h, w1, d1, angle_deg, rng)
-
-    w2, d2 = w * 0.62, d * 0.44
-    h2 = max(z_curb + 4.9, h * 0.68)
-    x2, y2 = to_world(w * 0.18, d * 0.27)
-    adds.append(box_centered(x2, y2, 0.0, w2, d2, h2, angle_deg))
-    add_clean_rooftop_massing(adds, x2, y2, h2, w2, d2, angle_deg, rng)
-
-    if lit:
-        w_rng = rng if win_rng is None else win_rng
-        cw, cd = w1 - 2.0 * OPAQUE_WALL_T, d1 - 2.0 * OPAQUE_WALL_T
-        z_cav = h - ROOF_OPAQUE_T
-        if cw >= 2.2 and cd >= 2.2 and z_cav >= z_curb + 2.4:
-            cuts.append(box_centered(x1, y1, -0.5, cw, cd, z_cav + 0.5, angle_deg))
-            pierce_sheer_windows(cuts, x1, y1, angle_deg, w1, d1, z_curb, z_cav, (2, -2, -1, 1), w_rng, base_slots=True, window_density=0.85)
-
-        # Also hollow Wing 2 cleanly with a full OPAQUE_WALL_T (1.50 mm) shared structural wall to Wing 1
-        cw2 = 0.50 * w - OPAQUE_WALL_T
-        cd2 = d2 - 2.0 * OPAQUE_WALL_T
-        z_cav2 = h2 - ROOF_OPAQUE_T
-        if cw2 >= 2.2 and cd2 >= 2.2 and z_cav2 >= z_curb + 2.4:
-            x2_c, y2_c = to_world(0.24 * w - 0.5 * OPAQUE_WALL_T, 0.27 * d)
-            cuts.append(box_centered(x2_c, y2_c, -0.5, cw2, cd2, z_cav2 + 0.5, angle_deg))
-            w2_eff = 0.50 * w + OPAQUE_WALL_T
-            wing2_rng = np.random.default_rng(int(round(abs(cx * 37.0 + cy * 19.0) * 100.0)) + 2026)
-            pierce_sheer_windows(cuts, x2_c, y2_c, angle_deg, w2_eff, d2, z_curb, z_cav2, (1, -1, 2), wing2_rng, base_slots=True, window_density=0.80)
-
-
 # =============================================================================
 # 6. MONUMENTAL "S T Λ R • C I T Y" LETTER-BUILDINGS
 # =============================================================================
@@ -583,7 +818,10 @@ def build_letter_cross_sections():
     ci = 1.1
     letters = {}
 
-    xl, xr = -90.5, -70.5
+    # Full monumental STROKE = 5.4 mm across ALL letters (R restored to full 18.8 mm width!)
+    # with R's right diagonal leg at 22.0 deg (slightly steeper slant than A's 18.03 deg),
+    # and STAR / CITY balanced symmetrically around the Launch Silo (West 12.6 mm vs East 12.9 mm)!
+    xl, xr = -88.0, -68.6
     ym_b, ym_t = -t / 2.0, t / 2.0
     letters["S"] = cs_poly([
         (xl + c, y1), (xr, y1), (xr, y1 - t), (xl + t, y1 - t),
@@ -593,38 +831,60 @@ def build_letter_cross_sections():
         (xl, ym_b + c), (xl, y1 - c)
     ])
 
-    xl, xr = -68.0, -49.5
+    xl, xr = -66.3, -47.8
     xm = (xl + xr) / 2.0
     letters["T1"] = cs_rect(xl, y1 - t, xr, y1) + cs_rect(xm - t / 2.0, y0, xm + t / 2.0, y1)
 
-    xl, xr = -48.0, -28.0
+    # A: full 20.0 mm width ([-49.8, -29.8]), apex_half = 2.8394 -> dx_slope = 7.1606 mm -> 18.03 deg
+    xl, xr = -49.8, -29.8
     xm = (xl + xr) / 2.0
-    apex_half = 2.8
+    apex_half = 2.8394
+    a_dx_slope = (xr - xl) / 2.0 - apex_half  # 7.1606 mm
+    a_slope_ratio = a_dx_slope / (y1 - y0)    # 0.32548 (18.03 deg)
     a_outer = cs_poly([(xl, y0), (xr, y0), (xm + apex_half, y1), (xm - apex_half, y1)])
-    slope_len = math.hypot((xr - xl) / 2.0 - apex_half, y1 - y0)
+    slope_len = math.hypot(a_dx_slope, y1 - y0)
     dx_leg = t * slope_len / (y1 - y0)
     x_in_l, x_in_r = xl + dx_leg, xr - dx_leg
-    slope = (y1 - y0) / ((xr - xl) / 2.0 - apex_half)
+    slope = (y1 - y0) / a_dx_slope
     y_in_apex = y0 + slope * ((x_in_r - x_in_l) / 2.0)
     a_inner = cs_poly([(x_in_l, y0 - 1.0), (x_in_r, y0 - 1.0), (xm, min(y_in_apex, y1 - t))])
     letters["A"] = a_outer - a_inner
 
-    xl, xr = -26.5, -9.5
+    # R: full un-narrowed 18.8 mm width ([-28.3, -9.5]) with right diagonal leg at 22.0 deg
+    # (slightly more slanted than A's 18.03 deg -> 5.58 mm bowl right wall matching STROKE = 5.4 mm,
+    # generous 7.82 mm top / 4.23 mm bottom middle crossbar, and exact 45-deg bevel meeting the straight diagonal)!
+    xl, xr = -28.3, -9.5
+    r_y_ctop = 2.80    # Bottom of inner hole / top of middle crossbar
+    r_y_cbot = -2.20   # Bottom of middle crossbar (5.0 mm thick)
+    r_diag_dy = r_y_ctop - y0                    # 13.80 mm
+    r_slope_ratio = math.tan(math.radians(22.0)) # 0.40403 (22.0 deg slant from vertical)
+    r_diag_dx = r_diag_dy * r_slope_ratio        # 5.5756 mm
+    r_x_diag_top = xr - r_diag_dx                # -15.0756 mm (flush with bottom-right corner of inner hole!)
+    r_diag_len = math.hypot(r_diag_dx, r_diag_dy)
+    r_leg_dx = 5.20 * r_diag_len / r_diag_dy     # 5.608 mm horizontal width -> clean 5.2 mm diagonal leg
+    r_x_in_cbot = (xr - r_leg_dx) - r_slope_ratio * (r_y_cbot - y0)
+    # Exact intersection of 45-deg lower bowl bevel from (xr, 0.2) with the straight diagonal edge
+    r_bev_y = (0.2 + r_slope_ratio * y0) / (1.0 + r_slope_ratio)
+    r_bev_x = xr - (0.2 - r_bev_y)
+
     r_stem = cs_rect(xl, y0, xl + t, y1)
     r_bowl_out = cs_poly([
         (xl, y1), (xr - c, y1), (xr, y1 - c),
-        (xr, -1.8 + c), (xr - c, -1.8), (xl, -1.8)
+        (xr, 0.2), (r_bev_x, r_bev_y), (r_bev_x - 2.2, r_y_cbot), (xl, r_y_cbot)
     ])
-    r_bowl_in = cs_rect(xl + t, -1.8 + t * 0.84, xr - t, y1 - t * 0.90)
+    r_bowl_in = cs_rect(xl + t, r_y_ctop, r_x_diag_top, y1 - t * 0.90)
     r_leg = cs_poly([
-        (xr - t - 1.5, -1.8 + t * 0.72),
-        (xr - 1.3, -1.8 + t * 0.38),
+        (xl + t - 0.1, r_y_ctop),
+        (r_x_diag_top, r_y_ctop),
         (xr, y0),
-        (xr - t - 0.4, y0),
+        (xr - r_leg_dx, y0),
+        (r_x_in_cbot, r_y_cbot),
+        (xl + t - 0.1, r_y_cbot),
     ])
     letters["R"] = r_stem + (r_bowl_out - r_bowl_in) + r_leg
 
-    xl, xr = 9.5, 27.0
+    # Balanced CITY right half ([+9.5, +82.4]) to mirror STAR's visual reach around the Launch Silo
+    xl, xr = 9.5, 28.0
     letters["C"] = cs_poly([
         (xr, y1), (xl + c, y1), (xl, y1 - c),
         (xl, y0 + c), (xl + c, y0), (xr, y0),
@@ -632,13 +892,13 @@ def build_letter_cross_sections():
         (xl + t, y1 - t - ci), (xl + t + ci, y1 - t), (xr, y1 - t)
     ])
 
-    letters["I"] = cs_rect(30.2, y0, 36.0, y1)
+    letters["I"] = cs_rect(31.2, y0, 37.0, y1)
 
-    xl, xr = 38.8, 57.3
+    xl, xr = 40.2, 59.4
     xm = (xl + xr) / 2.0
     letters["T2"] = cs_rect(xl, y1 - t, xr, y1) + cs_rect(xm - t / 2.0, y0, xm + t / 2.0, y1)
 
-    xl, xr = 58.8, 78.4
+    xl, xr = 61.7, 82.4
     xm = (xl + xr) / 2.0
     y_fork = -1.0
     y_stem = cs_rect(xm - t / 2.0, y0, xm + t / 2.0, y_fork + 1.5)
@@ -666,40 +926,70 @@ def build_letter_buildings():
     #   only 3-tier letter S retains the middle 18.4 mm deck.
     H_LOW, H_MID, H_HIGH = 14.4, 18.4, 22.4
 
+    # Exact perpendicular rectangular split for letter A:
+    #   Left leg (Red = HIGH 22.4 mm) terminates in a crisp 90-deg perpendicular cut
+    #   starting right at the inner apex (xm, y_in_apex) straight across to the outer left slope;
+    #   upper apex cap + right leg = LOW (14.4 mm).
+    a_xl, a_xr, a_xm = -49.8, -29.8, -39.8
+    a_y0, a_y1, a_apex_half = -LETTER_Y_SPAN / 2.0, LETTER_Y_SPAN / 2.0, 2.8394
+    a_dx_slope = (a_xr - a_xl) / 2.0 - a_apex_half  # 7.1606 mm
+    a_slope_len = math.hypot(a_dx_slope, a_y1 - a_y0)
+    a_dx_leg = STROKE * a_slope_len / (a_y1 - a_y0)
+    a_x_in_l, a_x_in_r = a_xl + a_dx_leg, a_xr - a_dx_leg
+    a_y_in_apex = a_y0 + ((a_y1 - a_y0) / a_dx_slope) * ((a_x_in_r - a_x_in_l) / 2.0)
+    a_nx = -(a_y1 - a_y0) / a_slope_len
+    a_ny = a_dx_slope / a_slope_len
+    a_cut_lx = a_xm + a_nx * (STROKE + 2.5)
+    a_cut_ly = a_y_in_apex + a_ny * (STROKE + 2.5)
+    a_high_mask = cs_poly([
+        (a_xl - 2.0, a_y0 - 1.0),
+        (a_xm, a_y0 - 1.0),
+        (a_xm, a_y_in_apex),
+        (a_cut_lx, a_cut_ly),
+        (a_xl - 2.0, a_cut_ly),
+    ])
+
+    r_slope_ratio = math.tan(math.radians(22.0))
+    r_x_diag_top = -9.50 - 13.80 * r_slope_ratio
+
     # Exact HIGH (Red) masks per letter; "low": "rest" sets all non-HIGH parts directly to LOW (14.4 mm).
     tier_masks = {
         "S": {
-            "high": cs_rect(-91.0, 4.0, -70.0, 11.5),      # Top bar + upper-left bend (22.4 mm)
-            "low":  cs_rect(-91.0, -11.5, -81.2, -5.0),    # Left half of bottom bar (14.4 mm); middle = 18.4 mm
+            "high": cs_rect(-88.6, 4.0, -68.1, 11.5),      # Top bar + upper-left bend (22.4 mm)
+            "low":  cs_rect(-88.6, -11.5, -78.8, -5.0),    # Left half of bottom bar (14.4 mm); middle = 18.4 mm
         },
         "T1": {
-            "high": cs_rect(-68.5, 5.6, -49.0, 11.5) + cs_rect(-62.0, -11.5, -55.5, -2.2),  # Top bar + lower stem
+            "high": cs_rect(-66.8, 5.6, -47.3, 11.5) + cs_rect(-60.2, -11.5, -53.8, -2.2),  # Top bar + lower stem
             "low":  "rest",
         },
         "A": {
-            # Left leg up to crisp perpendicular cut at inner apex; apex + right leg = LOW
-            "high": cs_poly([(-50.0, -12.0), (-38.0, -12.0), (-38.0, 5.6), (-45.0, 7.8), (-50.0, 7.8)]),
+            "high": a_high_mask,
             "low":  "rest",
         },
         "R": {
-            # Middle crossbar + entire lower-right diagonal leg = HIGH; left stem + top bar + right bowl = LOW
-            "high": cs_poly([(-21.1, 2.75), (-14.2, 2.75), (-10.8, 0.25), (-8.5, -11.5), (-16.5, -11.5), (-21.1, -1.8)]),
+            # Middle crossbar (-22.90 .. r_x_diag_top) + diagonal leg at 22.0 deg slant = HIGH
+            "high": cs_poly([
+                (-22.90, 2.80),
+                (r_x_diag_top, 2.80),
+                (-9.50 + r_slope_ratio * 1.0, -12.0),
+                (-22.90, -12.0),
+            ]),
             "low":  "rest",
         },
         "C": {
-            "high": cs_rect(9.0, -11.5, 18.2, 0.5),        # Lower-left L-section = HIGH; upper half + right tip = LOW
+            "high": cs_rect(9.0, -11.5, 18.8, 0.5),        # Lower-left L-section = HIGH; upper half + right tip = LOW
             "low":  "rest",
         },
         "I": {
-            "high": cs_rect(29.8, 0.6, 36.5, 11.5),        # Upper half = HIGH; lower half = LOW
+            "high": cs_rect(30.7, 0.6, 37.5, 11.5),        # Upper half = HIGH; lower half = LOW
             "low":  "rest",
         },
         "T2": {
-            "high": cs_rect(45.0, -11.5, 51.2, 0.2),       # Lower ~65% of vertical stem = HIGH; top + upper stem = LOW
+            "high": cs_rect(46.6, -11.5, 53.0, 0.2),       # Lower ~65% of vertical stem = HIGH; top + upper stem = LOW
             "low":  "rest",
         },
         "Y": {
-            "high": cs_rect(65.5, -11.5, 71.8, -6.6),      # Bottom foot of vertical stem = HIGH; V + upper stem = LOW
+            "high": cs_rect(68.8, -11.5, 75.3, -6.6),      # Bottom foot of vertical stem = HIGH; V + upper stem = LOW
             "low":  "rest",
         },
     }
@@ -850,115 +1140,221 @@ def build_layer2_city_top():
     adds.extend(l_adds)
     cuts.extend(l_cuts)
 
-    # 5. Low, Quiet West & East Flanking Buildings on Grand Avenue (Y in [-11, +11])
-    #    Positioned strictly OUTSIDE the outer ring boulevard (r > 92.5 mm) with clean 1.5 mm
-    #    alleys between every flanking block (zero overlap!). The two larger slabs are hollowed;
-    #    the two tiny 5.4 x 6.8/7.4 mm East stubs stay solid for easy, clean FDM printing.
-    mod_brutalist_slab(adds, cuts, -105.0,  0.0, 0.0, 7.6, 17.5, 10.4, True,  (2,),  rng, base_slots=False, window_density=0.32)
-    mod_brutalist_slab(adds, cuts,   96.4,  4.8, 0.0, 5.4,  7.4,  9.2, False, (),    rng)
-    mod_brutalist_slab(adds, cuts,   96.4, -5.2, 0.0, 5.4,  6.8,  8.4, False, (),    rng)
-    mod_brutalist_slab(adds, cuts,  105.4,  0.0, 0.0, 7.4, 16.5, 10.2, True,  (-2,), rng, base_slots=False, window_density=0.32, win_rng=np.random.default_rng(7702))
+    # 5. Low, Quiet West & East Flanking Soviet Buildings on Grand Avenue (strictly outside Outer Ring r > 92.5 mm)
+    #    Echoes the West gatehouse left of 'S' and the paired horizontal bars right of 'Y' in the title frame.
+    mod_khrushchyovka(
+        adds, cuts, -103.5, 0.0, 0.0, 5.8, 17.2, 10.8, rng,
+        lit=True, lit_sides=(2,), roof_style="panel_flat",
+        base_slots=False, window_density=0.35
+    )
+    mod_khrushchyovka(
+        adds, cuts, 101.8, 5.2, 90.0, 5.4, 13.0, 10.2, rng,
+        lit=True, lit_sides=(1,), roof_style="panel_flat",
+        base_slots=False, window_density=0.38
+    )
+    mod_khrushchyovka(
+        adds, cuts, 101.8, -5.2, 90.0, 5.4, 13.0, 9.6, rng,
+        lit=True, lit_sides=(1,), roof_style="panel_flat",
+        base_slots=False, window_density=0.38, win_rng=np.random.default_rng(7702)
+    )
 
-    # 6. ALL 3 CONCENTRIC RADIAL RINGS — EVERY SINGLE BUILDING STRICTLY POINTING TOWARD CENTER (0, 0)!
-    #    Ring 1 (Inner Ring, r = 32..44 mm): 12 cleanly spaced radial buildings (6 North + 6 South!)
+    def place_polar(r_val, th_deg):
+        rad = math.radians(th_deg)
+        return (r_val * math.cos(rad), r_val * math.sin(rad), th_deg - 90.0)
+
+    # 6A. RING 1 (Inner Ring, r = 30.5..44.4 mm):
+    #     Crisp radial cadence of compact Soviet Khrushchyovka mini-slabs framing the Grand Avenue,
+    #     preserving a clean North-South ceremonial sightline above & below the central Launch Silo (0, 0).
     ring1_specs = [
-        # North hemisphere (all pointing radially to center (0,0)!)
-        (36.0,  74.5, 8.4, 13.5, 18.0, mod_stepped_tower),
-        (36.0, 105.5, 8.4, 13.5, 19.0, mod_stepped_tower),
-        (38.0,  53.0, 8.0, 11.0, 15.5, mod_brutalist_slab),
-        (39.5,  36.0, 7.2,  9.5, 12.5, mod_terraced_radial),
-        (38.0, 127.0, 8.0, 11.0, 16.0, mod_brutalist_slab),
-        (39.5, 144.0, 7.2,  9.5, 13.0, mod_terraced_radial),
-        # South hemisphere (all pointing radially to center (0,0)!)
-        (36.0, 254.5, 8.4, 13.5, 17.0, mod_stepped_tower),
-        (36.0, 285.5, 8.4, 13.5, 16.5, mod_stepped_tower),
-        (38.0, 233.0, 8.0, 11.0, 15.5, mod_brutalist_slab),
-        (39.5, 216.0, 7.2,  9.5, 13.0, mod_terraced_radial),
-        (38.0, 307.0, 8.0, 11.0, 15.0, mod_brutalist_slab),
-        (39.5, 324.0, 7.2,  9.5, 12.5, mod_terraced_radial),
+        # North hemisphere (8 slender radial Khrushchyovka blocks)
+        (37.2,  81.0, 5.5, 11.8, 15.8, "stair_core",  1),
+        (37.2,  99.0, 5.5, 11.8, 16.2, "panel_flat", -1),
+        (37.4,  67.5, 5.4, 11.4, 14.0, "gable",       0),
+        (37.4, 112.5, 5.4, 11.4, 14.4, "gable",       0),
+        (37.8,  54.0, 5.4, 10.8, 13.2, "panel_flat",  0),
+        (37.8, 126.0, 5.4, 10.8, 13.6, "stair_core",  0),
+        (38.8,  40.0, 5.4,  9.0, 11.8, "gable",       0),
+        (38.8, 140.0, 5.4,  9.0, 12.2, "panel_flat",  0),
+        # South hemisphere (8 slender radial Khrushchyovka blocks)
+        (37.2, 261.0, 5.5, 11.8, 15.4, "panel_flat",  1),
+        (37.2, 279.0, 5.5, 11.8, 15.0, "stair_core", -1),
+        (37.4, 247.5, 5.4, 11.4, 13.8, "gable",       0),
+        (37.4, 292.5, 5.4, 11.4, 13.5, "gable",       0),
+        (37.8, 234.0, 5.4, 10.8, 13.0, "stair_core",  0),
+        (37.8, 306.0, 5.4, 10.8, 12.8, "panel_flat",  0),
+        (38.8, 220.0, 5.4,  9.0, 11.8, "panel_flat",  0),
+        (38.8, 320.0, 5.4,  9.0, 11.6, "gable",       0),
     ]
-    for r1, th1, w1, d1, h1, mfn1 in ring1_specs:
-        rad1 = math.radians(th1)
-        bcx1, bcy1 = r1 * math.cos(rad1), r1 * math.sin(rad1)
-        ang1 = th1 - 90.0  # Exact radial alignment toward (0, 0)!
-        corners1 = rect_corners(bcx1, bcy1, w1 + 1.0, d1 + 1.0, ang1)
-        if not any(abs(py) < 19.0 for _, py in corners1):
-            mfn1(adds, cuts, bcx1, bcy1, ang1, w1, d1, h1, True, (-1, 1, 2, -2), rng)
+    for r1, th1, w1, d1, h1, rstyle, sside in ring1_specs:
+        bcx, bcy, ang = place_polar(r1, th1)
+        mod_khrushchyovka(
+            adds, cuts, bcx, bcy, ang, w1, d1, h1, rng,
+            lit=True, lit_sides=(2, -2, -1, 1), roof_style=rstyle, stair_side=sside
+        )
 
-    #    Ring 2 (Middle Hero Ring, r = 53.2..77.2 mm, 26 sectors) &
-    #    Ring 3 (Outer Perimeter Ring, r = 93.0..110.6 mm, 36 sectors)
-    #    100% hollowed & lit across every building (except tiny rooftop/cap details below wall limits)!
-    radial_rings = [
-        (53.2, 77.2, 26, 12.5, 25.0, 0.92, 2.7, [0.42, 0.24, 0.18, 0.16]),
-        (93.0, 110.6, 36, 9.5, 17.5, 0.85, 2.5, [0.56, 0.14, 0.18, 0.12]),
-    ]
-    mod_pool = [mod_brutalist_slab, mod_stepped_tower, mod_terraced_radial, mod_courtyard_u]
+    # 6B. RING 2 (Middle Hero Ring, r = 52.8..77.8 mm):
+    #     Choreographed Soviet Star City architectural landmarks — ALL strictly radial toward center (0, 0)!
+    #
+    # --- NORTH HEMISPHERE HERO LANDMARKS ---
+    # 1) 12 o'clock West Paired Slender Soviet Hero Slabs (replaces oversized fat monolith -> max internal bridge <= 2.8 mm!)
+    bcx, bcy, ang = place_polar(65.4, 96.0)
+    mod_brezhnevka_slab(adds, cuts, bcx, bcy, ang, 5.8, 21.4, 23.2, rng, lit=True, lit_sides=(2, -2, -1, 1), end_step=True)
+    bcx, bcy, ang = place_polar(65.4, 104.5)
+    mod_khrushchyovka(adds, cuts, bcx, bcy, ang, 5.6, 21.0, 19.6, rng, lit=True, lit_sides=(2, -2, -1, 1), roof_style="stair_core", stair_side=-1)
 
-    for ring_idx, (r_lo, r_hi, n_sec, h_lo, h_hi, lit_prob, s_gap, weights) in enumerate(radial_rings):
-        r_mid = (r_lo + r_hi) / 2.0
-        max_d = r_hi - r_lo
-        dtheta = 360.0 / n_sec
-        arc_w = 2.0 * math.pi * r_mid / n_sec
+    # 2) 12:30 Iconic Twin Parallel Radial Brezhnevka Mega-Slabs (strictly radial at 85.0 & 76.5 deg!)
+    bcx, bcy, ang = place_polar(65.4, 85.0)
+    mod_brezhnevka_slab(adds, cuts, bcx, bcy, ang, 5.8, 21.4, 21.4, rng, lit=True, lit_sides=(2, -2, -1, 1), end_step=True)
+    bcx, bcy, ang = place_polar(65.4, 76.5)
+    mod_brezhnevka_slab(adds, cuts, bcx, bcy, ang, 5.8, 21.2, 20.2, rng, lit=True, lit_sides=(2, -2, -1, 1))
 
-        for i in range(n_sec):
-            theta_deg = (i + 0.5) * dtheta
-            rad = math.radians(theta_deg)
-            ux, uy = math.cos(rad), math.sin(rad)
+    # 3) 11:00 Soviet U-shaped Dormitory Courtyard Complex
+    bcx, bcy, ang = place_polar(65.2, 120.5)
+    mod_soviet_courtyard(adds, cuts, bcx, bcy, ang, 15.2, 21.4, 18.8, rng, variant="U", wing_w=5.5, open_inner=True)
 
-            bw = max(5.4, min((arc_w - s_gap) * rng.uniform(0.86, 0.98), 11.2))
-            bd = max_d * rng.uniform(0.84, 0.96)
-            bcx, bcy = r_mid * ux, r_mid * uy
-            angle_deg = theta_deg - 90.0  # 100% STRICTLY RADIAL TOWARD CENTER (0, 0)!
+    # 4) 10:00 Iconic Triple Parallel Khrushchyovka Slab Row (glowing narrow residential canyons!)
+    for r_k, th_k, d_k, h_k, rstyle, sside in [
+        (65.4, 135.5, 21.2, 14.6, "gable",       1),
+        (65.4, 143.5, 21.2, 15.2, "stair_core", -1),
+        (67.6, 151.0, 16.4, 13.2, "gable",       0),
+    ]:
+        bcx, bcy, ang = place_polar(r_k, th_k)
+        mod_khrushchyovka(adds, cuts, bcx, bcy, ang, 5.5, d_k, h_k, rng, roof_style=rstyle, stair_side=sside)
 
-            # Exact 4-corner clearance check against Grand Boulevard & Layer 3 outer rim (r <= 112.0 mm)
-            corners = rect_corners(bcx, bcy, bw + 1.1, bd + 1.1, angle_deg)
-            if any(abs(py) < 19.3 for _, py in corners):
-                bd_try = bd * 0.72
-                bcx_try, bcy_try = (r_mid + 2.2) * ux, (r_mid + 2.2) * uy
-                corners_try = rect_corners(bcx_try, bcy_try, bw + 1.1, bd_try + 1.1, angle_deg)
-                r_max_lim = 78.2 if ring_idx == 0 else 112.0
-                if any(abs(py) < 19.3 for _, py in corners_try) or any(math.hypot(px, py) > r_max_lim for px, py in corners_try):
-                    continue
-                bd, bcx, bcy, corners = bd_try, bcx_try, bcy_try, corners_try
-            if any(math.hypot(px, py) > 112.0 for px, py in corners):
-                continue
+    # 5) 1:30 Cruciform / T-shaped Soviet Research Institute
+    bcx, bcy, ang = place_polar(65.2, 59.5)
+    mod_soviet_courtyard(adds, cuts, bcx, bcy, ang, 16.2, 21.4, 20.8, rng, variant="T", wing_w=5.8, open_inner=False)
 
-            # Extra dramatic hero height near 12 o'clock & 6 o'clock in Ring 2
-            is_hero_axis = (ring_idx == 0) and (abs(theta_deg - 90.0) < 18.0 or abs(theta_deg - 270.0) < 18.0)
-            if is_hero_axis:
-                bh = rng.uniform(21.0, 26.8)
-                was_lit = True
-                mfn = mod_stepped_tower if (i % 2 == 0) else mod_brutalist_slab
-            else:
-                roll = rng.random()
-                if roll < 0.25:
-                    bh = rng.uniform(h_lo, h_lo + (h_hi - h_lo) * 0.35)
-                elif roll < 0.55:
-                    bh = rng.uniform(h_lo + (h_hi - h_lo) * 0.35, h_lo + (h_hi - h_lo) * 0.72)
-                else:
-                    bh = rng.uniform(h_lo + (h_hi - h_lo) * 0.72, h_hi)
-                # Preserve exact RNG draw order so every building footprint/height stays identical,
-                # while hollowing 100% of Ring 2 & Ring 3 buildings.
-                was_lit = rng.random() < lit_prob
-                mfn = mod_pool[int(rng.choice(len(mod_pool), p=weights))]
+    # 6) 2:00 Iconic Twin Curved-Flank Soviet Modernist Pavilions (above T2-Y)
+    for r_c, th_c, d_c, h_c in [(65.4, 41.5, 20.4, 17.8), (66.8, 31.5, 17.8, 16.4)]:
+        bcx, bcy, ang = place_polar(r_c, th_c)
+        mod_curved_nose_slab(adds, cuts, bcx, bcy, ang, 5.6, d_c, h_c, rng, curve_side=1)
 
-            lit_sides = (-1, 1, 2, -2) if (ring_idx == 0) else (-1, 2, -2)
-            extra_win_rng = None if was_lit else np.random.default_rng(CITY_SEED + 5000 + ring_idx * 100 + i)
+    # --- SOUTH HEMISPHERE HERO LANDMARKS ---
+    # 7) 7:30-8:30 Iconic Triple Parallel Khrushchyovka & Brezhnevka Mega-Slab Row
+    for r_k, th_k, d_k, h_k, is_brezh, rstyle in [
+        (67.6, 209.0, 16.4, 14.4, False, "gable"),
+        (65.4, 217.0, 21.6, 19.2, True,  "panel_flat"),
+        (65.4, 225.5, 21.8, 17.8, True,  "panel_flat"),
+    ]:
+        bcx, bcy, ang = place_polar(r_k, th_k)
+        if is_brezh:
+            mod_brezhnevka_slab(adds, cuts, bcx, bcy, ang, 5.8, d_k, h_k, rng, end_step=(th_k == 217.0))
+        else:
+            mod_khrushchyovka(adds, cuts, bcx, bcy, ang, 5.6, d_k, h_k, rng, roof_style=rstyle, stair_side=1)
 
-            mfn(adds, cuts, bcx, bcy, angle_deg, bw, bd, bh, True, lit_sides, rng, win_rng=extra_win_rng)
+    # 8) 7:00 Rectilinear Soviet L-shaped Courtyard Complex (strictly radial, no circular drums!)
+    bcx, bcy, ang = place_polar(65.2, 241.5)
+    mod_soviet_courtyard(adds, cuts, bcx, bcy, ang, 13.6, 21.0, 17.6, rng, variant="L", wing_w=5.6, open_inner=True)
 
-    # 7. Boulevard Framing Blocks along Y = +/- 24.0 mm
-    #    Only placed in the clear Ring-2 pocket at X = +/- 63.0 mm (strictly between the Inner
-    #    Ring Road r = 45..52 mm and Outer Ring Road r = 79..91.5 mm, zero road or building overlap!).
-    #    All intersection-blocking blocks at (+/-48, +/-24) and (+/-82, +/-24) are removed so BOTH
-    #    the Inner Ring Road and Outer Ring Road connect seamlessly into both horizontal boulevards!
+    # 9) 6:00 Monumental South-West Slender Stepped Soviet Tower-Slab (w = 5.8 mm -> 2.8 mm easy bridge!)
+    bcx, bcy, ang = place_polar(65.4, 259.5)
+    mod_brezhnevka_slab(adds, cuts, bcx, bcy, ang, 5.8, 22.0, 22.8, rng, end_step=True)
+
+    # 10) 5:45 Rectilinear Soviet H-shaped Civic Complex (East of 6 o'clock ceremonial avenue)
+    bcx, bcy, ang = place_polar(65.2, 281.5)
+    mod_soviet_courtyard(adds, cuts, bcx, bcy, ang, 14.6, 21.2, 19.2, rng, variant="H", wing_w=5.5)
+
+    # 11) 4:30-5:00 Twin Parallel Khrushchyovka / Brezhnevka Slabs (glowing amber canyon!)
+    for th_k, d_k, h_k, rstyle, sside in [
+        (299.5, 21.8, 17.6, "panel_flat",  1),
+        (308.5, 21.6, 15.8, "gable",      -1),
+    ]:
+        bcx, bcy, ang = place_polar(65.4, th_k)
+        mod_khrushchyovka(adds, cuts, bcx, bcy, ang, 5.8, d_k, h_k, rng, roof_style=rstyle, stair_side=sside)
+
+    # 12) 3:45 Soviet L-shaped Mikrorayon Courtyard Block
+    bcx, bcy, ang = place_polar(65.0, 324.5)
+    mod_soviet_courtyard(adds, cuts, bcx, bcy, ang, 14.4, 19.4, 15.8, rng, variant="L", wing_w=5.6, open_inner=False)
+
+    # 6C. RING 3 (Outer Perimeter Ring, r = 93.2..111.2 mm):
+    #     Rhythmic Soviet Khrushchyovka perimeter bands + 11:15 H-Palace + 4:30 U-Courtyard + 1:30 Curved Pavilion!
+    #
+    # 1) 12 o'clock Iconic 6 Parallel Radial Khrushchyovka Slabs (two triples flanking the 90-deg axis!)
+    for idx, th_k in enumerate([73.5, 79.0, 84.5, 95.5, 101.0, 106.5]):
+        bcx, bcy, ang = place_polar(102.0, th_k)
+        rstyle = "gable" if (idx % 2 == 0) else "stair_core"
+        mod_khrushchyovka(
+            adds, cuts, bcx, bcy, ang, 5.6, 16.6, 12.8 + (idx % 3) * 0.5, rng,
+            lit_sides=(2, -2, -1), roof_style=rstyle, stair_side=(1 if idx < 3 else -1)
+        )
+
+    # 2) 11:15 Symmetrical H-shaped Soviet Research Palace (exact upper-left landmark!)
+    bcx, bcy, ang = place_polar(102.0, 119.0)
+    mod_soviet_courtyard(adds, cuts, bcx, bcy, ang, 16.2, 16.2, 15.4, rng, variant="H", wing_w=5.4)
+
+    # 3) 9:30-10:45 Five Rhythmic Radial Khrushchyovka Slabs + West Corner Block
+    for idx, (th_k, d_k, h_k) in enumerate([
+        (131.5, 16.4, 13.0), (137.5, 16.4, 12.2), (143.5, 16.4, 13.4),
+        (149.5, 16.2, 12.4), (155.5, 15.8, 12.8), (162.5, 14.4, 11.6),
+    ]):
+        bcx, bcy, ang = place_polar(102.0, th_k)
+        rstyle = "gable" if (idx % 2 == 0) else "panel_flat"
+        mod_khrushchyovka(adds, cuts, bcx, bcy, ang, 5.6, d_k, h_k, rng, lit_sides=(2, -2, -1), roof_style=rstyle)
+
+    # 4) 1:00-2:30 Outer North-East Soviet Modernist Pavilion + Khrushchyovka Perimeter Blocks
+    bcx, bcy, ang = place_polar(102.0, 64.0)
+    mod_khrushchyovka(adds, cuts, bcx, bcy, ang, 5.6, 16.0, 12.6, rng, lit_sides=(2, -2, -1), roof_style="gable")
+
+    bcx, bcy, ang = place_polar(102.0, 52.5)
+    mod_curved_nose_slab(adds, cuts, bcx, bcy, ang, 5.6, 16.2, 14.2, rng, curve_side=-1)
+
+    for idx, (th_k, d_k, h_k) in enumerate([
+        (41.0, 16.2, 13.2), (35.0, 16.0, 12.4), (25.5, 15.4, 12.0), (18.5, 14.8, 11.4),
+    ]):
+        bcx, bcy, ang = place_polar(102.0, th_k)
+        rstyle = "stair_core" if (idx % 2 == 0) else "gable"
+        mod_khrushchyovka(adds, cuts, bcx, bcy, ang, 5.6, d_k, h_k, rng, lit_sides=(2, -2, -1), roof_style=rstyle)
+
+    # 5) 6 o'clock Iconic 6 Parallel Radial Khrushchyovka Slabs (bottom perimeter band!)
+    for idx, th_k in enumerate([253.5, 259.0, 264.5, 275.5, 281.0, 286.5]):
+        bcx, bcy, ang = place_polar(102.0, th_k)
+        rstyle = "gable" if (idx % 2 == 0) else "panel_flat"
+        mod_khrushchyovka(
+            adds, cuts, bcx, bcy, ang, 5.6, 16.6, 12.6 + (idx % 3) * 0.5, rng,
+            lit_sides=(2, -2, -1), roof_style=rstyle, stair_side=(-1 if idx < 3 else 1)
+        )
+
+    # 6) 7:00-8:30 Outer South-West Khrushchyovka Rows + L-Courtyard Block
+    for idx, (th_k, d_k, h_k) in enumerate([
+        (198.5, 15.0, 11.8), (204.5, 16.0, 12.6), (210.5, 16.2, 13.2),
+    ]):
+        bcx, bcy, ang = place_polar(102.0, th_k)
+        mod_khrushchyovka(adds, cuts, bcx, bcy, ang, 5.6, d_k, h_k, rng, lit_sides=(2, -2, -1), roof_style=("gable" if idx != 1 else "stair_core"))
+
+    bcx, bcy, ang = place_polar(102.0, 222.0)
+    mod_soviet_courtyard(adds, cuts, bcx, bcy, ang, 14.8, 16.0, 14.4, rng, variant="L", wing_w=5.5, open_inner=True)
+
+    for idx, (th_k, d_k, h_k) in enumerate([
+        (234.5, 16.2, 13.0), (240.5, 16.4, 12.2), (246.5, 16.4, 13.4),
+    ]):
+        bcx, bcy, ang = place_polar(102.0, th_k)
+        mod_khrushchyovka(adds, cuts, bcx, bcy, ang, 5.6, d_k, h_k, rng, lit_sides=(2, -2, -1), roof_style=("panel_flat" if idx == 1 else "gable"))
+
+    # 7) 3:30-5:30 Outer South-East Khrushchyovka Rows + U-shaped Mikrorayon Courtyard
+    for idx, (th_k, d_k, h_k) in enumerate([(294.5, 16.2, 12.8), (300.5, 16.2, 13.4)]):
+        bcx, bcy, ang = place_polar(102.0, th_k)
+        mod_khrushchyovka(adds, cuts, bcx, bcy, ang, 5.6, d_k, h_k, rng, lit_sides=(2, -2, -1), roof_style=("gable" if idx == 0 else "stair_core"))
+
+    bcx, bcy, ang = place_polar(102.0, 312.5)
+    mod_soviet_courtyard(adds, cuts, bcx, bcy, ang, 15.6, 16.0, 14.8, rng, variant="U", wing_w=5.5, open_inner=True)
+
+    for idx, (th_k, d_k, h_k) in enumerate([
+        (325.5, 16.0, 13.0), (331.5, 15.8, 12.2), (337.5, 15.4, 12.6), (343.5, 14.6, 11.5),
+    ]):
+        bcx, bcy, ang = place_polar(102.0, th_k)
+        mod_khrushchyovka(adds, cuts, bcx, bcy, ang, 5.6, d_k, h_k, rng, lit_sides=(2, -2, -1), roof_style=("gable" if idx % 2 == 0 else "panel_flat"))
+
+    # 7. Boulevard Framing Khrushchyovka Bars along Y = +/- 23.2 mm (strictly inside Ring 2 pocket X = +/- 63.0 mm)
     for y_sign in (1.0, -1.0):
-        for bx, bw, bh in [
-            (-63.0, 10.4, 12.0),
-            ( 63.0, 10.4, 12.0),
+        for bx, bd, bh in [
+            (-63.0, 10.6, 11.8),
+            ( 63.0, 10.6, 11.8),
         ]:
-            mod_brutalist_slab(adds, cuts, bx, y_sign * 24.0, 90.0, 5.6, bw, bh, True,
-                               (-1, 1, 2, -2), rng)
+            mod_khrushchyovka(
+                adds, cuts, bx, y_sign * 23.2, 90.0, 5.4, bd, bh, rng,
+                lit=True, lit_sides=(2, -2, -1, 1), roof_style="gable"
+            )
 
     # 8. 12 o'clock anti-rotation alignment keyway notch on Layer 2's outer edge!
     cuts.append(box(-NOTCH_W / 2.0, R_DISC - NOTCH_DEPTH, -0.5,
