@@ -26,6 +26,7 @@
 | Star City 微缩城市背光摆件 | Apple TV+《Star City》片头圆形粗野主义城市灯（X2D Ø248mm 双层底壳+全放射镂空城市 + 垂直火箭） | `projects/star-city/` |
 | X2D 顶部 AMS 2 Pro + AMS HT 支架 | 面向 Bambu Lab X2D 与 PLA 优化的圆弧拱桥轻量化顶部双机支架（省料 ~33%，单盘 256² 免支撑直出） | `projects/x2d-ams-top-mount/` |
 | 纯 PLA 超薄长柄热床铲刀 | 专为 PLA 与 PEI 无损设计的 128mm 极简扁平长柄铲刀（32×2.6mm，仅 ~4.5g 免支撑直出） | `projects/pla-bed-scraper/` |
+| SKÅDIS 免打孔双胶条挂墙底座 | 方案 B：上 2 块双贴 3M Command 大号魔术贴（44×76×17mm，共 ~30.2g）+ 下 2 复用宜家原装 20mm 橡胶垫块 | `projects/skadis-command-mount/` |
 
 ## 运行 Python 参数化脚本
 
