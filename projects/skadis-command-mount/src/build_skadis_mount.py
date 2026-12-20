@@ -19,8 +19,7 @@ Exact Dimensional Engineering:
 
 Exports:
   - out/00_test_m4_screw_fit.stl            : ~6.5 g 3-bore calibration block (1-dot 3.50 / 2-dot 3.58 / 3-dot 3.66 mm)
-  - out/01_skadis_dual_strip_mount_x1.stl   : Single dual-strip top mount (44 x 76 x 17.0 mm, ~15.1 g)
-  - out/02_skadis_dual_strip_pair_x2.stl    : Complete 1-plate pair for 1 SKADIS board (~30.2 g total!)
+  - out/01_skadis_dual_strip_mount_x1.stl   : Single dual-strip top mount (44 x 76 x 17.0 mm, ~15.1 g; clone x2 in slicer)
   - out/skadis_mount_preview.glb            : 3D preview
 
 Usage:
@@ -321,10 +320,6 @@ def main():
 
     tm_x1 = export_stl(mount, "01_skadis_dual_strip_mount_x1.stl")
     export_stl(test_blk, "00_test_m4_screw_fit.stl")
-
-    # Complete 1-plate pair for 1 IKEA SKADIS board (2x dual-strip top mounts, 10 mm gap)
-    pair = mount.translate([-27.0, 0.0, 0.0]) + mount.translate([+27.0, 0.0, 0.0])
-    export_stl(pair, "02_skadis_dual_strip_pair_x2.stl")
 
     # Export GLB preview
     glb = trimesh.Scene()

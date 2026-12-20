@@ -35,5 +35,5 @@ uv run --with manifold3d --with trimesh --with numpy python projects/hp-14s-mini
 ## 建议打印顺序
 
 1. 先打印 `out/test_fit_plate_left.stl` + `out/test_fit_plate_right.stl` 试装，验证全部 15 个安装孔、Wi-Fi 尾孔与电源按键位置。
-2. 确认无干涉后，再打印 X2D 分件版上下盖及 `out/feet_x4.stl`。
+2. 确认无干涉后，再打印 X2D 分件版上下盖及 `out/foot_x1.stl`（切片内克隆 ×4）。
 3. 所有顶盖/底盖导出时均已将外平面朝下放平（`Z = 0`），可直接平贴热床免支撑打印。

@@ -469,13 +469,10 @@ def build_test_fit_plate():
     return m3d.Manifold.batch_boolean(adds, m3d.OpType.Add) - m3d.Manifold.batch_boolean(cuts, m3d.OpType.Add)
 
 # =============================================================================
-# 8. BUILD PRINTABLE FEET (4x 3.8 mm tall -> 3.0mm desk lift)
+# 8. BUILD PRINTABLE FOOT (single 3.8 mm tall -> 3.0 mm desk lift; clone x4 in slicer)
 # =============================================================================
-def build_feet_x4():
-    feet = []
-    for i in range(4):
-        feet.append(m3d.Manifold.cylinder(3.8, 6.75, 6.0, 36, False).translate([i * 18.0, 0, 0]))
-    return m3d.Manifold.batch_boolean(feet, m3d.OpType.Add)
+def build_foot_x1():
+    return m3d.Manifold.cylinder(3.8, 6.75, 6.0, 36, False)
 
 # =============================================================================
 # 9. EXPORT ALL MODELS & VERIFY WATERTIGHTNESS
@@ -506,14 +503,14 @@ def main():
     bot_cover = build_bottom_cover()
     print("Building Test-Fit Verification Plate...")
     test_plate = build_test_fit_plate()
-    print("Building 4x Printable Feet...")
-    feet = build_feet_x4()
+    print("Building Printable Foot (x1, clone x4 in slicer)...")
+    foot = build_foot_x1()
 
     print("\nExporting Full 1-Piece STLs (for 350mm+ printers / JLCPCB / resin/PA12 service):")
     export_part(top_shell,  os.path.join(out_dir, "top_shell_full.stl"),      flip_top_for_printing=True)
     export_part(bot_cover,  os.path.join(out_dir, "bottom_cover_full.stl"),   flip_top_for_printing=False)
     export_part(test_plate, os.path.join(out_dir, "test_fit_plate_full.stl"), flip_top_for_printing=True)
-    export_part(feet,       os.path.join(out_dir, "feet_x4.stl"),             flip_top_for_printing=False)
+    export_part(foot,       os.path.join(out_dir, "foot_x1.stl"),             flip_top_for_printing=False)
 
     print("\nExporting 2-Piece Staggered Split STLs (for Bambu Lab X2D 256x256 / 235.5x256 bed):")
     # Staggered brick-bond seams: Top Shell splits at X=162.5mm, Bottom Cover splits at X=181.0mm!
