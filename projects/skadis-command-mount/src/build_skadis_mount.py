@@ -19,7 +19,8 @@ Exact Dimensional Engineering:
 
 Exports:
   - out/00_test_m4_screw_fit.stl            : ~6.5 g 3-bore calibration block (1-dot 3.50 / 2-dot 3.58 / 3-dot 3.66 mm)
-  - out/01_skadis_dual_strip_mount_x1.stl   : Single dual-strip top mount (44 x 76 x 17.0 mm, ~15.1 g; clone x2 in slicer)
+  - out/01_skadis_dual_strip_mount_x1.stl   : Command Large dual-strip top mount (44 x 76 x 17.0 mm, ~15.1 g; clone x2)
+  - out/02_skadis_vhb5608_mount_x1.stl      : 3M VHB 5608 (43x54.5x0.8mm) top mount (45 x 57 x 19.2 mm, ~13.8 g; clone x2)
   - out/skadis_mount_preview.glb            : 3D preview
 
 Usage:
@@ -170,69 +171,73 @@ def manifold_to_trimesh(man: m3d.Manifold) -> trimesh.Trimesh:
 # =============================================================================
 # 3. BUILD SCULPTED DUAL-STRIP TOP MOUNT (44 x 76 x 17.0 mm)
 # =============================================================================
-def build_dual_mount(lobe_id: float = M4_LOBE_ID) -> m3d.Manifold:
+def build_top_mount(
+    base_w: float = BASE_W,
+    base_h: float = BASE_H,
+    standoff_h: float = STANDOFF_H,
+    boss_y_from_top: float = BOSS_Y_FROM_TOP,
+    lobe_id: float = M4_LOBE_ID,
+    with_center_notches: bool = True,
+) -> m3d.Manifold:
     """
-    Coordinates:
-      - X in [-22.0, +22.0] mm (BASE_W = 44.0 mm -> 2x Command Large strips side-by-side!)
-      - Y in [-52.0, +24.0] mm (BASE_H = 76.0 mm; Boss at (0, 0), TOP at +24, BOTTOM at -52)
-      - Z in [0.0, +17.0]   mm (Z = 0 dead-flat closed back; Z = 17.0 SKADIS contact face)
+    Parametric sculpted top mount (no top lugs, 100% support-free, glass-smooth parabolic loft):
+      - X in [-base_w/2, +base_w/2]
+      - Y in [-(base_h - boss_y_from_top), +boss_y_from_top]  (Boss at (0, 0))
+      - Z in [0.0, standoff_h]  (Z = 0 dead-flat closed back; Z = standoff_h SKADIS contact pad)
     """
-    y_top = +BOSS_Y_FROM_TOP                 # +24.0 mm
-    y_bot = -(BASE_H - BOSS_Y_FROM_TOP)      # -52.0 mm
-    y_mid = 0.5 * (y_top + y_bot)            # -14.0 mm
+    y_top = +boss_y_from_top
+    y_bot = -(base_h - boss_y_from_top)
+    y_mid = 0.5 * (y_top + y_bot)
 
-    base_plan = rounded_rect_cs(BASE_W, BASE_H, BASE_CORNER_R, cx=0.0, cy=y_mid, n=12)
+    base_plan = rounded_rect_cs(base_w, base_h, BASE_CORNER_R, cx=0.0, cy=y_mid, n=12)
 
-    # 1. Rigid tapered base plate: 4.4 mm across top & boss zone (Y >= -14), tapering smoothly to 3.2 mm at bottom (-52)
+    # 1. Rigid tapered base plate: 4.4 mm across top & boss zone, tapering smoothly to 3.2 mm at bottom
     #    with a mathematically smooth R1.1 rounded top perimeter loft!
     r_edge = 1.1
     n_r = 8
     base_rings = []
-    # Vertical side wall from Z=0 to Z = BASE_T_TOP - r_edge
-    ring_0 = rounded_rect_ring_pts(BASE_W, BASE_H, BASE_CORNER_R, cx=0.0, cy=y_mid, n_per_corner=16)
+    ring_0 = rounded_rect_ring_pts(base_w, base_h, BASE_CORNER_R, cx=0.0, cy=y_mid, n_per_corner=16)
     base_rings.append(np.array([[x, y, 0.0] for x, y in ring_0], dtype=np.float64))
     for k in range(n_r + 1):
         th = (math.pi / 2.0) * (k / n_r)
         zk = (BASE_T_TOP - r_edge) + r_edge * math.sin(th)
         ins = r_edge * (1.0 - math.cos(th))
         rk = max(0.3, BASE_CORNER_R - ins)
-        ring_k = rounded_rect_ring_pts(BASE_W - 2.0 * ins, BASE_H - 2.0 * ins, rk, cx=0.0, cy=y_mid, n_per_corner=16)
+        ring_k = rounded_rect_ring_pts(base_w - 2.0 * ins, base_h - 2.0 * ins, rk, cx=0.0, cy=y_mid, n_per_corner=16)
         base_rings.append(np.array([[x, y, zk] for x, y in ring_k], dtype=np.float64))
     base_full = build_loft_manifold(base_rings)
 
-    # Gentle weight-saving bottom taper (Y in [-52, -14]: top Z slopes cleanly from 4.4 -> 3.2 mm)
+    # Gentle weight-saving bottom taper (below Y = -12 mm, top Z slopes cleanly from 4.4 -> 3.2 mm)
+    y_taper_start = max(y_bot + 8.0, -14.0)
     taper_pts = [
-        (y_bot - 2.0, -1.0),
-        (y_top + 2.0, -1.0),
-        (y_top + 2.0, STANDOFF_H + 2.0),
-        (-14.0,       STANDOFF_H + 2.0),
-        (-14.0,       BASE_T_TOP),
-        (y_bot - 2.0, BASE_T_BOT),
+        (y_bot - 2.0,   -1.0),
+        (y_top + 2.0,   -1.0),
+        (y_top + 2.0,   standoff_h + 2.0),
+        (y_taper_start, standoff_h + 2.0),
+        (y_taper_start, BASE_T_TOP),
+        (y_bot - 2.0,   BASE_T_BOT),
     ]
-    # Extrude taper profile (in YZ plane) along X across [-30, +30]
     taper_cs = m3d.CrossSection([taper_pts])
-    # Map (x_cs=Y, y_cs=Z, z_ext=X) -> rotate(90, X) -> (Y, -X, Z) -> rotate(90, Z) -> (X, Y, Z)!
-    taper_man = m3d.Manifold.extrude(taper_cs, BASE_W + 10.0).translate([0.0, 0.0, -(BASE_W + 10.0)/2.0])
+    taper_man = m3d.Manifold.extrude(taper_cs, base_w + 10.0).translate([0.0, 0.0, -(base_w + 10.0)/2.0])
     taper_man = taper_man.rotate([90.0, 0.0, 0.0]).rotate([0.0, 0.0, 90.0])
     base_plate = base_full ^ taper_man
 
-    # 2. Wide Sweeping Concave Parabolic Dome + Lateral Stiffening Wings!
-    #    True smooth triangulated loft (0 staircase facets!) from Ø15.0 mm top pad (exact Z=17.000 mm)
-    #    out across the 44 mm width (X=±21) and upward to the anti-peel top edge (+23) + downward to -36 mm!
+    # 2. Wide Sweeping Concave Parabolic Dome (0 staircase facets, exact Z = standoff_h!)
     z_start = 2.0
     n_loft = 48
-    zs = np.linspace(z_start, STANDOFF_H, n_loft + 1)
+    zs = np.linspace(z_start, standoff_h, n_loft + 1)
     r_top = BOSS_TOP_OD / 2.0  # 7.5 mm
+    y_lo_max = min(36.0, abs(y_bot) - 1.2)
     boss_rings = []
 
     for z in zs:
-        t = (z - z_start) / (STANDOFF_H - z_start)  # 0 at base -> 1 at exact boss top (17.000 mm)
+        t = (z - z_start) / (standoff_h - z_start)
         fx = (1.0 - t) ** 2.65
         fy = (1.0 - t) ** 2.25
 
-        rx = r_top + (BASE_W / 2.0 - 0.8 - r_top) * fx      # 7.5 -> 21.2 mm (spreads load to BOTH strips!)
-        y_hi = r_top + (y_top - 0.8 - r_top) * fy           # +7.5 -> +23.2 mm (anti-peel top flange!)
-        y_lo = -(r_top + (36.0 - r_top) * (fy ** 1.12))     # -7.5 -> -36.0 mm (compression arch leg!)
+        rx = r_top + (base_w / 2.0 - 0.8 - r_top) * fx
+        y_hi = r_top + (y_top - 0.8 - r_top) * fy
+        y_lo = -(r_top + (y_lo_max - r_top) * (fy ** 1.12))
 
         cy_s = 0.5 * (y_hi + y_lo)
         ry_s = 0.5 * (y_hi - y_lo)
@@ -240,25 +245,46 @@ def build_dual_mount(lobe_id: float = M4_LOBE_ID) -> m3d.Manifold:
         ring_xy = rounded_rect_ring_pts(2.0 * rx, 2.0 * ry_s, r_cor, cx=0.0, cy=cy_s, n_per_corner=20)
         boss_rings.append(np.array([[x, y, z] for x, y in ring_xy], dtype=np.float64))
 
-    # Intersect with extruded base_plan to guarantee crisp outer containment within the 44 x 76 mm footprint
-    base_clip = m3d.Manifold.extrude(base_plan, STANDOFF_H + 2.0).translate([0.0, 0.0, -1.0])
+    base_clip = m3d.Manifold.extrude(base_plan, standoff_h + 2.0).translate([0.0, 0.0, -1.0])
     boss_dome = build_loft_manifold(boss_rings) ^ base_clip
 
     body = base_plate + boss_dome
 
-    # 3. Tiny Centerline Alignment V-Notches on Top & Bottom Edges (helps center left/right 20mm strips!)
-    #    Only 1.0 mm deep at the very top/bottom edge (zero loss of adhesive area!)
-    notch_tri = m3d.CrossSection([[(-1.0, 0.0), (1.0, 0.0), (0.0, 1.1)]])
-    n_bot = m3d.Manifold.extrude(notch_tri, BASE_T_BOT + 2.0).translate([0.0, y_bot - 0.1, -0.5])
-    n_top = m3d.Manifold.extrude(notch_tri.rotate(180.0), BASE_T_TOP + 2.0).translate([0.0, y_top + 0.1, -0.5])
+    # 3. Optional Centerline Alignment V-Notches (only for 2-strip Command Large mount)
+    if with_center_notches:
+        notch_tri = m3d.CrossSection([[(-1.0, 0.0), (1.0, 0.0), (0.0, 1.1)]])
+        n_bot = m3d.Manifold.extrude(notch_tri, BASE_T_BOT + 2.0).translate([0.0, y_bot - 0.1, -0.5])
+        n_top = m3d.Manifold.extrude(notch_tri.rotate(180.0), BASE_T_TOP + 2.0).translate([0.0, y_top + 0.1, -0.5])
+        body = body - n_bot - n_top
 
-    # 4. Subtract Precision 3-Lobe Self-Tapping M4 Bore (Z = BORE_FLOOR_T .. STANDOFF_H) + 45-deg Funnel
+    # 4. Subtract Precision 3-Lobe Self-Tapping M4 Bore (Z = BORE_FLOOR_T .. standoff_h) + 45-deg Funnel
     bore_cs = trilobular_bore_cs(lobe_id, M4_VALLEY_OD, cx=0.0, cy=0.0, n=96)
-    bore_man = m3d.Manifold.extrude(bore_cs, STANDOFF_H - BORE_FLOOR_T + 1.0).translate([0.0, 0.0, BORE_FLOOR_T])
+    bore_man = m3d.Manifold.extrude(bore_cs, standoff_h - BORE_FLOOR_T + 1.0).translate([0.0, 0.0, BORE_FLOOR_T])
     r_in = M4_VALLEY_OD / 2.0 - 0.1
-    funnel = m3d.Manifold.cylinder(BORE_LEADIN + 0.5, r_in, r_in + BORE_LEADIN + 0.5, 48).translate([0.0, 0.0, STANDOFF_H - BORE_LEADIN])
+    funnel = m3d.Manifold.cylinder(BORE_LEADIN + 0.5, r_in, r_in + BORE_LEADIN + 0.5, 48).translate([0.0, 0.0, standoff_h - BORE_LEADIN])
 
-    return body - bore_man - funnel - n_bot - n_top
+    return body - bore_man - funnel
+
+
+def build_dual_mount(lobe_id: float = M4_LOBE_ID) -> m3d.Manifold:
+    return build_top_mount(BASE_W, BASE_H, STANDOFF_H, BOSS_Y_FROM_TOP, lobe_id, with_center_notches=True)
+
+
+def build_vhb5608_mount(lobe_id: float = M4_LOBE_ID) -> m3d.Manifold:
+    """
+    Dedicated top mount for 3M VHB 5608 (43.0 x 54.5 x 0.8 mm):
+      - Footprint: 45.0 x 57.0 mm (1.0 mm clean border around 43x54.5 pad, 100% unbroken closed back)
+      - Height   : 19.2 mm PLA + 0.8 mm 3M 5608 = 20.0 mm exact match to IKEA bottom rubber spacers!
+      - Boss offset: 23.0 mm from top / 34.0 mm from bottom (completely hidden behind SKADIS frame, NO top lugs)
+    """
+    return build_top_mount(
+        base_w=45.0,
+        base_h=57.0,
+        standoff_h=19.2,
+        boss_y_from_top=23.0,
+        lobe_id=lobe_id,
+        with_center_notches=False,
+    )
 
 
 def build_m4_test_block() -> m3d.Manifold:
@@ -302,6 +328,7 @@ def main():
             os.remove(p)
 
     mount = build_dual_mount(M4_LOBE_ID)
+    mount_5608 = build_vhb5608_mount(M4_LOBE_ID)
     test_blk = build_m4_test_block()
 
     def export_stl(man, name):
@@ -319,21 +346,22 @@ def main():
         return tm
 
     tm_x1 = export_stl(mount, "01_skadis_dual_strip_mount_x1.stl")
+    tm_5608 = export_stl(mount_5608, "02_skadis_vhb5608_mount_x1.stl")
     export_stl(test_blk, "00_test_m4_screw_fit.stl")
 
-    # Export GLB preview
+    # Export GLB preview (side-by-side: Command Large 17mm vs 3M 5608 19.2mm)
     glb = trimesh.Scene()
     t_a = tm_x1.copy(); t_a.apply_translation([-28.0, 0.0, 0.0])
-    t_b = tm_x1.copy(); t_b.apply_translation([+28.0, 0.0, 0.0])
-    for name, m, col in [("mount_left", t_a, [225, 228, 232, 255]), ("mount_right", t_b, [195, 205, 218, 255])]:
+    t_b = tm_5608.copy(); t_b.apply_translation([+28.0, 0.0, 0.0])
+    for name, m, col in [("command_large_17mm", t_a, [225, 228, 232, 255]), ("vhb5608_19_2mm", t_b, [190, 205, 224, 255])]:
         m.visual.vertex_colors = np.tile(np.array(col, dtype=np.uint8), (len(m.vertices), 1))
         glb.add_geometry(m, node_name=name)
     glb_path = os.path.join(OUT_DIR, "skadis_mount_preview.glb")
     glb.export(glb_path)
     print(f"Exported {glb_path}")
-    pair_g = 2 * estimate_pla_mass_g(tm_x1, 4, infill=0.25)
-    print(f"\nComplete Plan-B Pair (2 mounts, 4x Command Large strips total): ~{pair_g:.1f} g PLA "
-          f"(vs Ref #1503641 4-pack 68 g -> {(pair_g/68 - 1)*100:+.1f}%!)")
+    pair_5608_g = 2 * estimate_pla_mass_g(tm_5608, 4, infill=0.25)
+    print(f"\n3M VHB 5608 Pair (2 mounts, 19.2 + 0.8 = 20.0 mm): ~{pair_5608_g:.1f} g PLA "
+          f"(vs Ref #1503641 4-pack 68 g -> {(pair_5608_g/68 - 1)*100:+.1f}%!)")
 
 
 if __name__ == "__main__":

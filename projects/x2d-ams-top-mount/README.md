@@ -16,6 +16,7 @@
 ## 目录说明
 
 - `src/build_mount.py`：参数化建模脚本（`manifold3d` + `trimesh`，自动执行 6 组燕尾槽零干涉检验、水密性校验与 X2D 256² 排版检验）
+- `src/build_front_hook.py`：前导轨卡扣式防前后移挂钩（`52.0 mm` 净前距，勾住 X2D 前面板，单件仅 `~6.9 g`）
 - `src/render_preview.py`：Mitsuba 3 物理路径追踪渲染脚本（生成 `refs/render_*.png`）
 - `src/build_preview_html.py`：生成零依赖离线交互式 WebGL 预览页 `out/preview_3d.html`
 - `refs/`：原版参考图与本设计四视角工作室渲染图
@@ -23,6 +24,7 @@
   - `00_test_dovetail_fit.stl`：约 `6.8 g`（约 15 分钟）的盲孔封口锤头榫公差试打校准块
   - `plate_all_in_one_x2d_256.stl`（`252.0 × 252.0 × 32.0 mm`）：**全 6 件一盘直出排版**（适配 X2D 单喷头 `256 × 256 mm` 热床，四边余量 `2.0 mm`，件距 `≥ 2.7 mm`，完美避开左下 `18 × 28 mm` 切刀禁区，**全程免支撑**）
   - `01_rail_male_x2.stl` / `02_rail_female_x2.stl` / `03_cross_tie_x2.stl`：独立单件 STL（各需打印 2 件，如需自行拆盘或微调摆位时使用）
+  - `04_front_anti_slide_hook.stl`：前置卡扣防滑挂钩（直接扣在红色前导轨上、向前留出 `52.0 mm` 净距并下探 `12.5 mm` 勾住 X2D 前面板，宽 `12 mm`，仅 `~6.9 g` 平躺免支撑打印）
   - `assembled_preview.glb` 与 `preview_3d.html`：装配体三维预览
 
 ## 重新生成模型
