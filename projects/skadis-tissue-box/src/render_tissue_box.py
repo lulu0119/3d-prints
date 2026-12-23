@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Studio Path-Tracing Renderer for the Ultra-Lightweight SKADIS Tissue Box.
-Renders a crisp 2-panel hero image:
-  - Left:  Front-Top 3/4 view (minimalist white front, soft R7 corners, side arch window, bottom pull-slot)
-  - Right: Rear 3/4 view (2x blue universal hooks seated in blind-pocket pods + back lightening arches + bottom feet)
+Studio Path-Tracing Renderer for the 1-Piece Integrated-Hook SKADIS Tissue Box (140 x 100 x 60 mm).
+Renders a crisp 3-panel hero image with low-distortion studio optics (fov=22 deg):
+  - Left:   Front-Top 3/4 view (clean unobstructed 140x100x60 cavity + slim 114x16mm bottom pull-slot)
+  - Center: Rear 3/4 view (flat flush back wall + 2x integrated SKADIS double-slot snap-lock hooks)
+  - Right:  Side Profile view (verifies strictly 90-deg straight vertical walls & integrated hook contour)
 
 Usage:
   uv run --with mitsuba --with manifold3d --with trimesh --with numpy --with pillow python projects/skadis-tissue-box/src/render_tissue_box.py
@@ -57,13 +58,13 @@ def manifold_to_clean_ply(man, path: str):
     clean.export(path)
 
 
-def make_scene(box_ply, hooks_ply, cam_origin, cam_target, key_pos, fill_pos, width=900, height=680, spp=64):
+def make_scene(box_ply, cam_origin, cam_target, key_pos, fill_pos, fov=22.0, width=760, height=620, spp=64):
     return {
         "type": "scene",
         "integrator": {"type": "path", "max_depth": 8},
         "sensor": {
             "type": "perspective",
-            "fov": 32.0,
+            "fov": fov,
             "to_world": mi.ScalarTransform4f().look_at(
                 origin=cam_origin, target=cam_target, up=[0, 0, 1]
             ),
@@ -77,18 +78,18 @@ def make_scene(box_ply, hooks_ply, cam_origin, cam_target, key_pos, fill_pos, wi
         "key_light": {
             "type": "rectangle",
             "to_world": mi.ScalarTransform4f().look_at(origin=key_pos, target=cam_target, up=[0, 0, 1])
-            @ mi.ScalarTransform4f().scale([260, 260, 1]),
+            @ mi.ScalarTransform4f().scale([280, 280, 1]),
             "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [3.0, 2.95, 2.85]}},
         },
         "fill_light": {
             "type": "rectangle",
             "to_world": mi.ScalarTransform4f().look_at(origin=fill_pos, target=cam_target, up=[0, 0, 1])
-            @ mi.ScalarTransform4f().scale([240, 240, 1]),
+            @ mi.ScalarTransform4f().scale([260, 260, 1]),
             "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [1.5, 1.65, 1.85]}},
         },
         "floor": {
             "type": "rectangle",
-            "to_world": mi.ScalarTransform4f().translate([0, 60, -0.05]) @ mi.ScalarTransform4f().scale([1800, 1800, 1]),
+            "to_world": mi.ScalarTransform4f().translate([0, 50, -0.05]) @ mi.ScalarTransform4f().scale([2200, 2200, 1]),
             "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.16, 0.17, 0.19]}},
         },
         "tissue_box": {
@@ -101,16 +102,6 @@ def make_scene(box_ply, hooks_ply, cam_origin, cam_target, key_pos, fill_pos, wi
                 "alpha": 0.24,
             },
         },
-        "skadis_hooks": {
-            "type": "ply",
-            "filename": hooks_ply,
-            "face_normals": True,
-            "bsdf": {
-                "type": "roughplastic",
-                "diffuse_reflectance": {"type": "rgb", "value": [0.12, 0.26, 0.48]},
-                "alpha": 0.22,
-            },
-        },
     }
 
 
@@ -119,53 +110,65 @@ def main():
     select_variant()
 
     box = tb.build_tissue_box()
-    hooks = tb.verify_dual_hooks(box)
+    tb.verify_geometry(box)
 
     with tempfile.TemporaryDirectory() as tmp:
         box_ply = os.path.join(tmp, "box.ply")
-        hooks_ply = os.path.join(tmp, "hooks.ply")
         manifold_to_clean_ply(box, box_ply)
-        manifold_to_clean_ply(hooks, hooks_ply)
 
-        target = [0.0, 60.0, 26.0]
-
-        # Left panel: Front-Top 3/4 view (high angle matching reference so slim 138x16mm bottom slot & hooks are clearly visible!)
+        # Panel 1: Front-Top 3/4 view (shows clean unobstructed 140x100x60 cavity + bottom pull-slot)
         sc_front = make_scene(
-            box_ply, hooks_ply,
-            cam_origin=[210.0, 265.0, 385.0],
-            cam_target=[0.0, 56.0, 18.0],
-            key_pos=[320.0, 360.0, 420.0],
-            fill_pos=[-340.0, 220.0, 240.0],
+            box_ply,
+            cam_origin=[260.0, 330.0, 465.0],
+            cam_target=[0.0, 52.0, 16.0],
+            key_pos=[340.0, 380.0, 460.0],
+            fill_pos=[-360.0, 240.0, 260.0],
+            fov=22.0,
             spp=64,
         )
         img_front = aces_tonemap(np.array(mi.render(mi.load_dict(sc_front))), exposure=1.05)
 
-        # Right panel: Rear 3/4 view (shows dual blue universal hooks seated in blind-pocket pods + back arches + feet)
+        # Panel 2: Rear 3/4 view (shows flat vertical back wall + 2x integrated SKADIS double-slot hooks)
         sc_rear = make_scene(
-            box_ply, hooks_ply,
-            cam_origin=[-255.0, -245.0, 175.0],
-            cam_target=[0.0, 48.0, 25.0],
-            key_pos=[-320.0, -260.0, 380.0],
-            fill_pos=[320.0, -180.0, 220.0],
+            box_ply,
+            cam_origin=[-310.0, -320.0, 170.0],
+            cam_target=[0.0, 44.0, 28.0],
+            key_pos=[-340.0, -280.0, 380.0],
+            fill_pos=[340.0, -200.0, 220.0],
+            fov=22.0,
             spp=64,
         )
         img_rear = aces_tonemap(np.array(mi.render(mi.load_dict(sc_rear))), exposure=1.05)
 
-    # Combine side by side with subtle divider
+        # Panel 3: Clean Side-Elevation view (strictly 90-deg straight vertical bucket + exact hook contour!)
+        sc_side = make_scene(
+            box_ply,
+            cam_origin=[-520.0, 46.0, 46.0],
+            cam_target=[0.0, 46.0, 28.0],
+            key_pos=[-360.0, 260.0, 360.0],
+            fill_pos=[-360.0, -260.0, 220.0],
+            fov=20.0,
+            spp=64,
+        )
+        img_side = aces_tonemap(np.array(mi.render(mi.load_dict(sc_side))), exposure=1.05)
+
+    # Combine 3 panels side by side with subtle dividers
     h, w, _ = img_front.shape
     gap = 6
-    canvas = Image.new("RGB", (w * 2 + gap, h), (28, 30, 34))
+    canvas = Image.new("RGB", (w * 3 + gap * 2, h), (28, 30, 34))
     canvas.paste(Image.fromarray(img_front), (0, 0))
     canvas.paste(Image.fromarray(img_rear), (w + gap, 0))
+    canvas.paste(Image.fromarray(img_side), (w * 2 + gap * 2, 0))
 
     draw = ImageDraw.Draw(canvas)
     try:
-        font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 22)
+        font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 20)
     except Exception:
         font = ImageFont.load_default()
     m_est = abs(hk.manifold_to_trimesh(box).volume) / 1000.0 * 1.24 * 0.98
-    draw.text((22, 18), f"Front-Top 3/4  |  Flush-Back Minimalist (Exposed Hooks Inside, ~{m_est:.0f}g PLA)", fill=(235, 238, 242), font=font)
-    draw.text((w + gap + 22, 18), "Rear 3/4  |  100% Flush Flat Back Wall (NO Standoff Feet, 2x Hook Slots)", fill=(235, 238, 242), font=font)
+    draw.text((18, 16), f"Front-Top 3/4 | 140x100x60 Clear Inner (~{m_est:.0f}g PLA)", fill=(235, 238, 242), font=font)
+    draw.text((w + gap + 18, 16), "Rear 3/4 | Integrated Dual SKADIS Hooks (80mm Pitch)", fill=(235, 238, 242), font=font)
+    draw.text((w * 2 + gap * 2 + 18, 16), "Side Profile | 90-Deg Vertical Walls & Hook Contour", fill=(235, 238, 242), font=font)
 
     out_png = os.path.join(REFS_DIR, "render_tissue_box_hero.png")
     canvas.save(out_png)

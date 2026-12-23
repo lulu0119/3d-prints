@@ -29,7 +29,8 @@
 | SKÅDIS 免打孔双胶条挂墙底座 | 方案 B：上 2 块双贴 3M Command 大号魔术贴（44×76×17mm，共 ~30.2g）+ 下 2 复用宜家原装 20mm 橡胶垫块 | `projects/skadis-command-mount/` |
 | SKÅDIS 双槽防脱卡扣与挂钩套件 | 1:1 复刻 `40 50` 通用卡扣 + 平躺盲槽母座测试块 + 同款卡扣 25/45/95mm 日常挂钩（全圆角免支撑） | `projects/skadis-universal-hook/` |
 | SKÅDIS 45° 斜插式电池挂架（8×5号+8×7号） | 适配 2 颗通用防脱卡扣的圆角薄壳套筒斜插电池座（正面朝下免支撑快打、~51g PLA） | `projects/skadis-battery-dispenser/` |
-| SKÅDIS 贴墙极简下抽纸巾盒 | 参考 MakerWorld `#1318917` 极简外观，整面平贴洞洞板免脚垫 + 背板双窄槽半露通用卡扣，165×100×60mm 净内腔（免支撑仅 ~59g PLA） | `projects/skadis-tissue-box/` |
+| SKÅDIS 贴墙极简一体挂钩下抽纸巾盒 | 直上直下 `140×100×60mm` 净内腔 + 整面平贴背板一体双槽防脱挂钩（1:1 复用 `40 50` Hook 轮廓，单件 ~71g PLA） | `projects/skadis-tissue-box/` |
+| TrussHook V6.1 补强型沃伦桁架折叠桌面挂钩 | 零穿模直角桌贴合 + 原件直读 STL 接触 FEA 验证（折叠 70×72×8.8mm，~15.6g 省料 28.5%，同力臂承重 18.1kg / 刚度 18.0 N/mm） | `projects/foldable-desk-hook/` |
 
 ## 运行 Python 参数化脚本
 
