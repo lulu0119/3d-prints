@@ -61,31 +61,31 @@
   },
   {
     "name": "TrussHook V6.1 Reinforced (Same 27mm Arm \u00b7 0 Overlap)",
-    "vol_cm3": 14.29,
-    "mass_solid_g": 17.7,
-    "vm_p995_mpa": 24.88,
-    "vm_max_mpa": 36.3,
-    "deflection_mm": 5.45,
-    "stiffness_n_per_mm": 18.0,
-    "sf_10kg": 1.81,
-    "est_yield_kg": 18.1,
-    "strength_per_gram": 1.02,
-    "active_links": 104,
-    "total_links": 240,
-    "ndof": 26056,
-    "n_elements": 11618,
+    "vol_cm3": 14.32,
+    "mass_solid_g": 17.8,
+    "vm_p995_mpa": 27.49,
+    "vm_max_mpa": 40.5,
+    "deflection_mm": 5.55,
+    "stiffness_n_per_mm": 17.66,
+    "sf_10kg": 1.64,
+    "est_yield_kg": 16.4,
+    "strength_per_gram": 0.92,
+    "active_links": 101,
+    "total_links": 241,
+    "ndof": 26160,
+    "n_elements": 11663,
     "body_peaks": [
       [
-        25.4,
-        36.1
+        28.0,
+        40.1
       ],
       [
-        24.6,
-        36.3
+        26.9,
+        40.5
       ],
       [
         9.0,
-        9.2
+        9.7
       ]
     ]
   }

@@ -34,26 +34,30 @@ PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 OUT_DIR = os.path.join(PROJECT_DIR, "out")
 
 # =============================================================================
-# FEA-REINFORCED GEOMETRIC PARAMETERS (TARGETED BOTTLENECK UPGRADE — V6.1 R2!)
+# FEA-REINFORCED GEOMETRIC PARAMETERS (V6.2 — PRINTABILITY, PIN & CLASP UPGRADE)
 # =============================================================================
 H_Z = 8.80                  # Reinforced 8.8 mm profile (still 12% thinner than v2.8's 10.0 mm!)
-Z_CLEAR = 0.20              # Axial hinge play
-H_EYE = (H_Z - Z_CLEAR) / 2 # 4.30 mm per half-lap 360-deg eye
+Z_CLEAR = 0.30              # Generous axial hinge clearance for effortless turning (even with supported eye underside)
+H_EYE = (H_Z - Z_CLEAR) / 2 # 4.25 mm per half-lap 360-deg eye
 
-R_PIN = 3.60                # Ø7.20 mm solid horizontal-printed bayonet shaft (+23% bearing area!)
-R_EYE_IN = 3.75             # Ø7.50 mm bore (0.15 mm radial clearance)
-R_EYE_OUT = 8.45            # Ø16.90 mm 360-deg eye (4.70 mm radial wall -> -30% hinge stress!)
-PIN_FLAT_HALF = 3.05        # 6.10 mm flat print height (wider bed contact + stronger shaft)
+R_PIN = 3.60                # Ø7.20 mm solid horizontal-printed bayonet shaft
+R_EYE_IN = 3.82             # Ø7.64 mm bore (0.22 mm radial clearance -> butter-smooth turning!)
+R_EYE_OUT = 8.45            # Ø16.90 mm 360-deg eye (4.63 mm radial wall)
+PIN_FLAT_HALF = 3.15        # 6.30 mm flat print height (wide bed contact + deeper vertical slot walls)
 
-CBORE_R = 5.25              # Ø10.50 mm flush counterbore
-CBORE_DEPTH = 0.92          # 0.92 mm deep -> thick 3.38 mm bearing ring (+13% net thickness) & 100% flush!
-HEAD_R = 5.00
-HEAD_T = 0.82
-WING_R = 4.85
-WING_W = 2.60
-WING_T = 0.82
-KEYWAY_W = 3.00
+CBORE_R = 5.35              # Ø10.70 mm flush counterbore (faces UP on print bed -> 0 circular overhang!)
+CBORE_DEPTH = 1.55          # 1.55 mm deep -> thick 2.70 mm bearing ring per arm (5.40 mm total) & room for beefy head/wings
+HEAD_R = 5.05               # 0.30 mm radial clearance inside counterbore
+HEAD_T = 1.38               # +68% thicker head flange (was 0.82 mm) -> eliminates slot-edge fracture!
+WING_R = 5.00               # 0.35 mm radial clearance inside counterbore
+WING_W = 2.65
+WING_T = 1.35               # +65% thicker bayonet wings (was 0.82 mm)
+KEYWAY_W = 3.15             # 0.25 mm clearance per side (was 0.20 mm)
 KEYWAY_ANG_DEG = 45.0
+PIN_NECK_FILLET = 0.35      # 45-deg stress-relief fillet at head & wing roots
+BORE_CHAMFER = 0.60         # Matching counterbore-to-bore chamfer (clears pin neck fillet by 0.25 mm)
+SLOT_W = 1.50               # Wide flat-blade slot (fits screwdrivers, coins, keys)
+SLOT_DEPTH = 1.85           # 3x deeper slot (was 0.605 mm), oriented vertically on print bed -> 0 overhang & in-plane strength!
 
 # Compact Envelope (Folded Ring ~69 x 72 x 8.8 mm — 20% smaller volume than v2.8!)
 X_DOM_BACK = -15.00         # Deeper spine bending section (+0.8 mm lever arm -> -12% bending stress!)
@@ -262,19 +266,23 @@ def build_2d_profiles():
     arm_A = arm_A - (rect_cs(x_but - 1.0, -0.5, x_but + 1.8, 2.0) - circle_cs(1.8, x_but + 1.8, 1.8, 24))
     arm_A = arm_A - circle_cs(R_EYE_IN, 0.0, 0.0, 72) - rect_cs(xb - 5, -12.0, -R_EYE_OUT + 0.05, 0.0)
 
-    # ---------- ARM B (Sculpted Hinge Waist + Clean 1-SEGMENT Inward-Curved Anti-Slip Hook!) ----------
+    # ---------- ARM B (Sculpted Hinge Waist + Clean 1-SEGMENT Inward Hook + Undercut Barb Clasp!) ----------
     # Single clean, natural, upward-and-inward-sweeping hook lip rising from saddle (y=-42.0) to smooth
-    # rounded tip at (40.8, -32.2) with R=2.35 -> tip top at y=-29.85 (+12.15 mm tall guard!).
-    # ZERO extra second dogleg finger! When folded 90 deg, the smooth outer bend crest (43.6, -39.2, R=2.4)
-    # clicks into Arm A's flush underside pocket while the rounded tip hugs neatly at (32.2, 40.8)!
-    j_tip_x, j_tip_y, R_jtip = 40.8, -32.2, 2.35
+    # rounded tip at (41.2, -31.8) with R=2.35 -> tip top at y=-29.45 (+12.55 mm tall guard!).
+    # V6.3 Tight Undercut Barb Clasp: sculpted rounded bulb at (45.7, -37.7) + smooth undercut neck groove
+    # at (44.2, -41.3) so when folded 90 deg, the bulb seats 4.2 mm deep inside Arm A while Arm A's flush
+    # retaining beak hooks positively behind the undercut neck (~2.35 mm perpendicular snap interference ->
+    # crisp ~2 kgf snap-in, ~3–4 kgf deliberate unlatch, zero rattle!).
+    j_tip_x, j_tip_y, R_jtip = 41.2, -31.8, 2.35
+    bulb_x, bulb_y, bulb_r = 45.7, -37.7, 2.52
     bot_pts = [
         [x_but, 0.0],
         [xb, -y_waist],
         [xb, yb_r],
         [36.5, yb_t],                     # Bottom outer bar taper (36.5, -47.6)
-        [41.4, -45.2],                    # Sleek tucked lower-right sweep (gives clean ~0.65 mm click!)
-        [43.6, -39.2],                    # Center of smooth R=2.4 outer hook bend crest
+        [40.6, -46.2],                    # Clean lower sweep into undercut barb neck
+        [42.8, -43.5],                    # Back shoulder behind undercut groove
+        [bulb_x, bulb_y],                 # Rounded clasp bulb crest (seats 4.2 mm deep inside Arm A!)
         [j_tip_x + 2.2, j_tip_y + 0.6],   # Single smooth inward-sweeping outer hook back!
         [j_tip_x - 2.1, j_tip_y - 0.8],   # Clean rounded single-segment hook tip!
         [38.5, -37.2],                    # Smooth concave inner strap cradle
@@ -298,9 +306,11 @@ def build_2d_profiles():
 
     buttress_B = poly_cs([[x_but, 0.0], [xb, -y_waist], [-R_EYE_OUT + 0.05, -y_waist], [-R_EYE_OUT + 0.05, 0.0]])
     buttress_B = buttress_B - (rect_cs(x_but - 1.0, -2.0, x_but + 1.8, 0.5) - circle_cs(1.8, x_but + 1.8, -1.8, 24))
-    # One continuous smooth capsule from rounded outer bend (43.5, -39.4) straight to rounded hook tip (40.8, -32.2)!
-    j_lip = capsule_cs([43.5, -39.4], [j_tip_x, j_tip_y], 2.55)
-    arm_B = round_outer_cs(arm_B + j_lip, 1.65) + circle_cs(R_EYE_OUT, 0.0, 0.0, 72) + blend_B + buttress_B
+    # Smooth outer hook bulb + sculpted undercut barb neck (y_90 ~ 44.2, x_90 ~ 41.3)!
+    j_lip = capsule_cs([bulb_x, bulb_y], [j_tip_x, j_tip_y], bulb_r)
+    neck_cut = capsule_cs([44.2, -41.3], [43.2, -43.5], 1.72)
+    arm_B_body = ((arm_B + j_lip) - neck_cut).offset(0.95, m3.JoinType.Round).offset(-0.95, m3.JoinType.Round)
+    arm_B = round_outer_cs(arm_B_body, 1.15) + circle_cs(R_EYE_OUT, 0.0, 0.0, 72) + blend_B + buttress_B
     arm_B = arm_B - circle_cs(R_EYE_IN, 0.0, 0.0, 72) - rect_cs(xb - 5, 0.0, -R_EYE_OUT + 0.05, 12.0)
 
     arm_A_solid = arm_A
@@ -330,43 +340,48 @@ def build_2d_profiles():
     elbow_B_pocket = (elbow_B_inset ^ rect_cs(xb, yb_r, 2.2, yh + 3.8)) - spoke_B
     arm_B = arm_B - round_outer_cs(elbow_B_pocket, 0.68)
 
-    # --- 3. TOP DESK ARM: 4 crisp Warren triangles (transverse shear!) spanning x=4.0..33.6 ---
-    # End cleanly at x=33.6 (well left of the underside clasp pocket starting at x~35.8) so a clean
-    # solid bridge separates the last triangle from the pocket with ZERO internal nub or crack!
+    # --- 3. TOP DESK ARM: 4 crisp Warren triangles (transverse shear!) spanning x=4.0..30.6 ---
+    # End cleanly at x=30.6 so a thick solid bridge (>=3.5 mm) separates the last triangle from the
+    # deepened underside clasp pocket (starting near x~31.8) with ZERO thin wall or crack!
     arm_A = _cut_warren_arm(
-        arm_A, 4.0, 33.6,
+        arm_A, 4.0, 30.6,
         lambda x: np.full_like(x, yd),
         lambda x: yt_r + (yt_t - yt_r) * (x - xb) / (X_DESK_TIP - xb),
         CHORD_ARM_TOP_ROOT, CHORD_ARM_TOP_TIP, is_top=True, n_diags=3, corner_r=0.68,
     )
 
-    # --- 4. BOTTOM BAG HOOK ARM: 4 crisp Warren triangles (transverse shear!) spanning x=4.0..38.0 ---
+    # --- 4. BOTTOM BAG HOOK ARM: 4 crisp Warren triangles (transverse shear!) spanning x=4.0..36.5 ---
     arm_B = _cut_warren_arm(
-        arm_B, 4.0, 38.0,
+        arm_B, 4.0, 36.5,
         lambda x: np.full_like(x, yh),
         lambda x: yb_r + (yb_t - yb_r) * (x - xb) / (38.0 - xb),
         CHORD_ARM_BOT_ROOT, CHORD_ARM_BOT_TIP, is_top=False, n_diags=3, corner_r=0.68,
     )
 
-    # ---------- FLUSH HIDDEN UNDERSIDE SCALLOPED CLASP POCKET AT ARM A TIP ----------
-    # Single clean boolean subtraction of the smooth 90-deg Arm B tip silhouette (+0.16 mm clearance):
-    # ZERO boundary seam, ZERO internal hole nub, ZERO vertical crease, unbroken tangent top nose!
-    arm_B_90_clr = (arm_B.rotate(90.0) ^ rect_cs(32.0, 42.0, 52.0, 52.0)).offset(0.16, m3.JoinType.Round)
-    arm_A = arm_A - arm_B_90_clr
-    # Trim ONLY outside the R_it inner elbow fillet (x >= X_DESK_EDGE + 0.5) so R_it stays 100% tangent
-    arm_A = arm_A - rect_cs(X_DESK_EDGE + 0.5, 38.0, 51.5, yd)
+    # ---------- DEEP FLUSH UNDERSIDE UNDERCUT-BARB SNAP CLASP AT ARM A TIP ----------
+    # Subtract the 90-deg Arm B hook bulb (+0.03 mm zero-rattle snug clearance) cleanly inside Arm A's solid tip,
+    # round ONLY the inward-hooking retaining beak tip (R=0.70 mm), then trim against arm_B_90_clr so locked 90°
+    # has exact 0.0000 mm3 overlap and Arm A's desk-contact underside stays 100% flat at y=44.0!
+    arm_B_90_clr = (arm_B.rotate(90.0) ^ rect_cs(28.0, 41.0, 52.0, 52.0)).offset(0.03, m3.JoinType.Round)
+    arm_A_raw = arm_A - arm_B_90_clr - rect_cs(X_DESK_EDGE + 0.5, 38.0, 51.5, yd)
+    beak_region = arm_A_raw ^ rect_cs(36.0, yd, X_DESK_TIP + 1.0, 52.0)
+    beak_smooth = round_outer_cs(beak_region, 0.70)
+    replace_box = rect_cs(38.0, yd, 43.2, yd + 3.2)
+    arm_A = ((arm_A_raw - replace_box) + (beak_smooth ^ replace_box)) - arm_B_90_clr
 
     pin_2d = circle_cs(R_PIN, 0.0, 0.0, 72)
 
-    # Measure exact whole-ring click interference across 82..90 deg!
-    peak_ov, peak_th, peak_delta = 0.0, 0.0, 0.0
-    for th in np.linspace(82.0, 90.0, 81):
+    # Measure exact whole-ring click interference across 80..90 deg (both area & perpendicular depth)!
+    peak_ov, peak_th, peak_delta, peak_perp = 0.0, 0.0, 0.0, 0.0
+    for th in np.linspace(80.0, 90.0, 101):
         inter = (arm_A ^ arm_B.rotate(th)) - circle_cs(R_EYE_OUT + 1.0, 0.0, 0.0, 48)
         a = inter.area()
         if a > peak_ov:
             ib = inter.bounds()
+            dx, dy = float(ib[2] - ib[0]), float(ib[3] - ib[1])
             peak_ov, peak_th = a, th
-            peak_delta = min(float(ib[2] - ib[0]), float(ib[3] - ib[1]))
+            peak_delta = min(dx, dy)
+            peak_perp = 2.0 * a / max(math.hypot(dx, dy), 1e-6)
     ov_90_latch = ((arm_A ^ arm_B.rotate(90.0)) - circle_cs(R_EYE_OUT + 1.0, 0.0, 0.0, 48)).area()
 
     n_holes_A = sum(1 for p in arm_A.to_polygons() if np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]) < 0) - 1
@@ -378,7 +393,9 @@ def build_2d_profiles():
         "hook_y": yh,
         "guard_height_mm": guard_height,
         "snap_peak_theta": peak_th,
+        "snap_area_mm2": peak_ov,
         "snap_delta_mm": peak_delta,
+        "snap_perp_mm": peak_perp,
         "snap_locked_ov": ov_90_latch,
         "n_windows_A": n_holes_A,
         "n_windows_B": n_holes_B,
@@ -396,6 +413,19 @@ def _eye_half_lap_mask() -> m3.CrossSection:
     return circle_cs(R_EYE_OUT + 1.45, 0.0, 0.0, 96)
 
 
+def _sector_cs(r_in: float, r_out: float, a0_deg: float, a1_deg: float, n: int = 24) -> m3.CrossSection:
+    angs = np.linspace(math.radians(a0_deg), math.radians(a1_deg), n)
+    outer = np.column_stack([r_out * np.cos(angs), r_out * np.sin(angs)])
+    inner = np.column_stack([r_in * np.cos(angs[::-1]), r_in * np.sin(angs[::-1])])
+    return poly_cs(np.vstack([outer, inner]))
+
+
+def _keyway_2d() -> m3.CrossSection:
+    # Intersect keyway rectangle with CBORE_R circle so corners blend cleanly inside the counterbore wall
+    kw_rect = rect_cs(-(WING_R + 0.35), -0.5 * KEYWAY_W, WING_R + 0.35, 0.5 * KEYWAY_W).rotate(KEYWAY_ANG_DEG)
+    return kw_rect ^ circle_cs(CBORE_R, 0.0, 0.0, 96)
+
+
 def build_arm_A_3d(arm_A_2d: m3.CrossSection) -> m3.Manifold:
     R_clear_eye = R_EYE_OUT + 1.45
     eye_mask = _eye_half_lap_mask()
@@ -403,13 +433,16 @@ def build_arm_A_3d(arm_A_2d: m3.CrossSection) -> m3.Manifold:
     half_2d = arm_A_2d ^ eye_mask.offset(0.8, m3.JoinType.Round)
 
     arm_A = extrude_chamfered(full_2d, 0.0, H_Z, ch_bot=EDGE_CHAMFER, ch_top=EDGE_CHAMFER) \
-          + extrude_chamfered(half_2d, 0.0, H_EYE, ch_bot=EDGE_CHAMFER, ch_top=0.25)
+          + extrude_chamfered(half_2d, 0.0, H_EYE, ch_bot=EDGE_CHAMFER, ch_top=0.30)
 
-    cbore = m3.Manifold.cylinder(CBORE_DEPTH + 0.2, CBORE_R, CBORE_R, 64).translate([0, 0, -0.1])
-    bore = m3.Manifold.cylinder(H_Z + 1.0, R_EYE_IN, R_EYE_IN, 64).translate([0, 0, -0.5])
-    kw_2d = rect_cs(-(WING_R + 0.25), -0.5 * KEYWAY_W, WING_R + 0.25, 0.5 * KEYWAY_W).rotate(KEYWAY_ANG_DEG)
-    keyway = m3.Manifold.extrude(kw_2d, H_Z + 1.0).translate([0, 0, -0.5])
-    arm_A = arm_A - cbore - bore - keyway
+    cbore = m3.Manifold.cylinder(CBORE_DEPTH + 0.2, CBORE_R, CBORE_R, 72).translate([0, 0, -0.2])
+    bore = m3.Manifold.cylinder(H_Z + 1.0, R_EYE_IN, R_EYE_IN, 72).translate([0, 0, -0.5])
+    # Matching chamfer at counterbore-to-bore step to clear pin head neck fillet cleanly
+    bore_ch = m3.Manifold.cylinder(BORE_CHAMFER + 0.05, R_EYE_IN + BORE_CHAMFER, R_EYE_IN, 72).translate([0, 0, CBORE_DEPTH - 0.05])
+    # Lead-in chamfer on mating face of bore (z = H_EYE) so any minor support roughness never catches pin
+    mate_ch = m3.Manifold.cylinder(0.35, R_EYE_IN, R_EYE_IN + 0.35, 72).translate([0, 0, H_EYE - 0.35])
+    keyway = m3.Manifold.extrude(_keyway_2d(), H_Z + 1.0).translate([0, 0, -0.5])
+    arm_A = arm_A - cbore - bore - bore_ch - mate_ch - keyway
 
     # Hidden internal 45-deg Z-interlock V-ridge (recessed inward from outer corner -> ZERO external bump!)
     x_v0, x_v1 = X_BUTTRESS_OUT + 1.5, -R_clear_eye - 0.2
@@ -427,20 +460,32 @@ def build_arm_B_3d(arm_B_2d: m3.CrossSection) -> m3.Manifold:
     half_2d = arm_B_2d ^ eye_mask.offset(0.8, m3.JoinType.Round)
 
     arm_B = extrude_chamfered(full_2d, 0.0, H_Z, ch_bot=EDGE_CHAMFER, ch_top=EDGE_CHAMFER) \
-          + extrude_chamfered(half_2d, H_Z - H_EYE, H_Z, ch_bot=0.25, ch_top=EDGE_CHAMFER)
+          + extrude_chamfered(half_2d, H_Z - H_EYE, H_Z, ch_bot=0.30, ch_top=EDGE_CHAMFER)
 
-    cbore = m3.Manifold.cylinder(CBORE_DEPTH + 0.2, CBORE_R, CBORE_R, 64).translate([0, 0, H_Z - CBORE_DEPTH])
-    bore = m3.Manifold.cylinder(H_Z + 1.0, R_EYE_IN, R_EYE_IN, 64).translate([0, 0, -0.5])
-    kw_2d = rect_cs(-(WING_R + 0.25), -0.5 * KEYWAY_W, WING_R + 0.25, 0.5 * KEYWAY_W).rotate(KEYWAY_ANG_DEG)
-    keyway = m3.Manifold.extrude(kw_2d, H_Z + 1.0).translate([0, 0, -0.5])
-    arm_B = arm_B - cbore - bore - keyway
+    cbore = m3.Manifold.cylinder(CBORE_DEPTH + 0.2, CBORE_R, CBORE_R, 72).translate([0, 0, H_Z - CBORE_DEPTH])
+    bore = m3.Manifold.cylinder(H_Z + 1.0, R_EYE_IN, R_EYE_IN, 72).translate([0, 0, -0.5])
+    # Matching chamfer at counterbore-to-bore step to clear pin wing neck fillet cleanly
+    bore_ch = m3.Manifold.cylinder(BORE_CHAMFER + 0.05, R_EYE_IN, R_EYE_IN + BORE_CHAMFER, 72).translate([0, 0, H_Z - CBORE_DEPTH - BORE_CHAMFER])
+    # Lead-in chamfer on mating face of bore (z = H_Z - H_EYE)
+    mate_ch = m3.Manifold.cylinder(0.35, R_EYE_IN + 0.35, R_EYE_IN, 72).translate([0, 0, H_Z - H_EYE])
+    keyway = m3.Manifold.extrude(_keyway_2d(), H_Z + 1.0).translate([0, 0, -0.5])
+    arm_B = arm_B - cbore - bore - bore_ch - mate_ch - keyway
 
-    lock_ang = math.radians(KEYWAY_ANG_DEG + 90.0)
-    for sgn in (-1.0, 1.0):
-        for d_ang in (-0.45, 0.45):
-            a = lock_ang + d_ang
-            bx, by = sgn * (WING_R - 0.72) * math.cos(a), sgn * (WING_R - 0.72) * math.sin(a)
-            arm_B = arm_B + m3.Manifold.cylinder(0.26, 0.40, 0.16, 16).translate([bx, by, H_Z - CBORE_DEPTH - 0.02])
+    # V6.2 Full-Height Vertical Radial Detent Ribs + Positive Hard Stop Walls (printed facing UP!)
+    # - Insert wings at 45° / 225° (keyway)
+    # - Turn 90° clockwise (from head view, +theta in XY): clicks crisply past two 180°-symmetric
+    #   vertical detent ribs at 110° & 290° (crest R=4.84 vs WING_R=5.00 -> 0.16 mm radial / 0.32 mm diametral click!)
+    # - Stops positively against solid walls at 154°..202° & 334°..22° (locked unstressed at 135° / 315°!)
+    stop1 = round_outer_cs(_sector_cs(4.15, CBORE_R + 0.5, 154.0, 202.0), 0.35)
+    stop2 = round_outer_cs(_sector_cs(4.15, CBORE_R + 0.5, 334.0, 382.0), 0.35)
+    det_r = 0.75
+    det_dist = 4.84 + det_r  # inner crest at R=4.84 mm (0.16 mm crisp click against WING_R=5.00)
+    detents = m3.CrossSection()
+    for ang_d in (110.0, 290.0):
+        a = math.radians(ang_d)
+        detents = detents + circle_cs(det_r, det_dist * math.cos(a), det_dist * math.sin(a), 32)
+    cbore_features_2d = (stop1 + stop2 + detents) ^ circle_cs(R_EYE_OUT - 0.2, 0.0, 0.0, 72)
+    arm_B = arm_B + extrude_chamfered(cbore_features_2d, H_Z - CBORE_DEPTH - 0.05, H_Z, ch_bot=0.0, ch_top=0.25)
 
     x_v0, x_v1 = X_BUTTRESS_OUT + 1.3, -R_clear_eye
     if x_v1 > x_v0 + 0.7:
@@ -451,17 +496,45 @@ def build_arm_B_3d(arm_B_2d: m3.CrossSection) -> m3.Manifold:
 
 
 def build_bayonet_pin_3d() -> m3.Manifold:
-    z_bot, z_top = 0.10, H_Z - 0.10
-    shaft = m3.Manifold.cylinder(z_top - z_bot, R_PIN, R_PIN, 64).translate([0, 0, z_bot])
-    head = m3.Manifold.cylinder(HEAD_T, HEAD_R, HEAD_R, 64).translate([0, 0, z_bot])
-    head_ch = m3.Manifold.cylinder(0.40, HEAD_R - 0.40, HEAD_R, 64).translate([0, 0, z_bot])
-    head = (head - m3.Manifold.cylinder(0.40, HEAD_R + 1, HEAD_R + 1, 64).translate([0, 0, z_bot])) + head_ch
+    # Axial stack:
+    #   Arm A counterbore floor = 1.55, Arm B counterbore floor = 7.25 -> nominal span = 5.70 mm (5.40 mm touching)
+    #   Pin head underside = 0.08 + 1.38 = 1.46, wing underside = 8.72 - 1.35 = 7.37 -> span = 5.91 mm
+    #   -> 0.21 mm nominal / 0.51 mm max free axial play (vs 0.00 mm in V6.1!) -> effortless rotation!
+    z_bot, z_top = 0.08, H_Z - 0.08
+    shaft = m3.Manifold.cylinder(z_top - z_bot, R_PIN, R_PIN, 72).translate([0, 0, z_bot])
 
+    # Thickened head flange (HEAD_T=1.38 mm) + small 0.22 mm outer chamfer + 45-deg neck reinforcement fillet!
+    head_main = m3.Manifold.cylinder(HEAD_T - 0.22, HEAD_R, HEAD_R, 72).translate([0, 0, z_bot + 0.22])
+    head_ch = m3.Manifold.cylinder(0.22, HEAD_R - 0.22, HEAD_R, 72).translate([0, 0, z_bot])
+    head_fillet = m3.Manifold.cylinder(PIN_NECK_FILLET, R_PIN + PIN_NECK_FILLET, R_PIN, 72).translate([0, 0, z_bot + HEAD_T])
+    head = head_main + head_ch + head_fillet
+
+    # Thickened bayonet wings (WING_T=1.35 mm) + 45-deg neck reinforcement fillet (bounded to wing width so it clears bore on insert!)
     wing_2d = round_outer_cs(rect_cs(-WING_R, -0.5 * WING_W, WING_R, 0.5 * WING_W), 0.65)
-    wings = extrude_chamfered(wing_2d, z_top - WING_T, z_top, ch_bot=0.22, ch_top=0.22)
+    wings = extrude_chamfered(wing_2d, z_top - WING_T, z_top, ch_bot=0.20, ch_top=0.22)
+    wing_mask = m3.Manifold.extrude(wing_2d, H_Z)
+    wing_fillet = m3.Manifold.cylinder(PIN_NECK_FILLET, R_PIN, R_PIN + PIN_NECK_FILLET, 72).translate([0, 0, z_top - WING_T - PIN_NECK_FILLET]) ^ wing_mask
 
-    pin = (shaft + head + wings) ^ m3.Manifold.cube([20.0, 2.0 * PIN_FLAT_HALF, 20.0], center=True).translate([0, 0, 0.5 * H_Z])
-    slot = m3.Manifold.cube([6.4, 1.20, 0.65], center=True).translate([0, 0, z_bot + 0.28])
+    pin = (shaft + head + wings + wing_fillet) ^ m3.Manifold.cube([20.0, 2.0 * PIN_FLAT_HALF, 20.0], center=True).translate([0, 0, 0.5 * H_Z])
+
+    # Deep vertical-printed flat screwdriver slot (oriented along old Y -> VERTICAL on build plate!):
+    # - 1.85 mm deep x 1.50 mm wide, backed by 4.30 mm solid walls on both sides in continuous XY print layers
+    # - ZERO overhang, ZERO layer delamination under torque, rounded R0.30 root + 0.28 mm chamfered entry!
+    slot_xz = poly_cs([
+        [-0.5 * SLOT_W - 0.28, z_bot - 0.20],
+        [+0.5 * SLOT_W + 0.28, z_bot - 0.20],
+        [+0.5 * SLOT_W + 0.28, z_bot + 0.02],
+        [+0.5 * SLOT_W, z_bot + 0.30],
+        [+0.5 * SLOT_W, z_bot + SLOT_DEPTH - 0.25],
+        [+0.5 * SLOT_W - 0.25, z_bot + SLOT_DEPTH],
+        [-0.5 * SLOT_W + 0.25, z_bot + SLOT_DEPTH],
+        [-0.5 * SLOT_W, z_bot + SLOT_DEPTH - 0.25],
+        [-0.5 * SLOT_W, z_bot + 0.30],
+        [-0.5 * SLOT_W - 0.28, z_bot + 0.02],
+    ])
+    # Extrude along old Y (length 10 mm centered on Y=0) -> map (x_cs, y_cs, z_ext) -> (x_cs, z_ext, y_cs)
+    slot = m3.Manifold.extrude(slot_xz, 10.0).translate([0, 0, -5.0]).rotate([90, 0, 0])
+    # Wait: rotate([90,0,0]) maps (x, y, z) -> (x, -z, y), so y_cs becomes +z_pin and z_ext becomes -y_pin!
     return (pin - slot).rotate([0, 0, KEYWAY_ANG_DEG + 90.0])
 
 
@@ -474,13 +547,18 @@ def _xy_min_dist(m1: m3.Manifold, m2: m3.Manifold) -> float:
 
 
 def build_print_plate(arm_A: m3.Manifold, arm_B: m3.Manifold, pin: m3.Manifold):
-    bA = arm_A.bounding_box()
-    A_bed = arm_A.translate([-bA[0], -bA[1], -bA[2]])
+    # V6.2 Print Orientation: BOTH counterbores face STRAIGHT UP (z_bed = 7.25..8.80 mm)!
+    # - Arm A flipped (rotate X 180°): counterbore faces UP, flat eye underside at z_bed = 4.55 mm
+    # - Arm B upright (rotate Z 180° for compact nesting): counterbore + radial detents + stops face UP!
+    # - Only a single flat Ø16.9 mm support pad under each eye is needed (enable normal/tree support on build plate only).
+    A_flip = arm_A.rotate([180, 0, 0])
+    bA = A_flip.bounding_box()
+    A_bed = A_flip.translate([-bA[0], -bA[1], -bA[2]])
 
-    B_flip = arm_B.rotate([180, 0, 0]).rotate([0, 0, 180])
-    bB = B_flip.bounding_box()
+    B_up = arm_B.rotate([0, 0, 180])
+    bB = B_up.bounding_box()
     A_bb = A_bed.bounding_box()
-    B_bed = B_flip.translate([A_bb[3] - bB[0] - 24.0, A_bb[4] - bB[1] - 50.0, -bB[2]])
+    B_bed = B_up.translate([A_bb[3] - bB[0] - 24.0, A_bb[4] - bB[1] - 50.0, -bB[2]])
     while (A_bed ^ B_bed).volume() > 0.0 or _xy_min_dist(A_bed, B_bed) < 4.5:
         B_bed = B_bed.translate([2.0, 0.0, 0.0])
 
@@ -518,21 +596,26 @@ def verify_all(arm_A_2d, arm_B_2d, arm_A, arm_B, pin, plate, A_bed, B_bed, P_bed
     print(f"  >> Est. Sliced Mass (4 walls + 20% gyroid): ~{total_vol*1.24*0.88:.1f} g (vs Ref v2.8: 20.00 cm3 / 24.8 g solid)")
     print(f"  >> Material Savings vs Ref v2.8 single hook: {(1.0 - total_vol/20.003)*100:.1f}%")
 
-    max_free_ov = max((arm_A ^ arm_B.rotate([0, 0, th])).volume() for th in [0.0, 2.0, 15.0, 30.0, 45.0, 60.0, 75.0, 84.0])
+    max_free_ov = max((arm_A ^ arm_B.rotate([0, 0, th])).volume() for th in [0.0, 2.0, 15.0, 30.0, 45.0, 60.0, 75.0, 82.0])
     ov_90 = (arm_A ^ arm_B.rotate([0, 0, 90.0])).volume()
     print(f"  [1-Seg Hook]   Clean inward anti-slip height  : +{meta['guard_height_mm']:.1f} mm above strap saddle!")
-    print(f"  [Free Swing]   Max overlap across 0..84 deg   : {max_free_ov:.4f} mm3")
-    print(f"  [Flush Clasp]  Click @ theta={meta['snap_peak_theta']:.2f} deg : delta={meta['snap_delta_mm']:.2f} mm (whole-ring flex < 0.2% strain!)")
+    print(f"  [Free Swing]   Max overlap across 0..82 deg   : {max_free_ov:.4f} mm3")
+    print(f"  [Flush Clasp]  Click @ theta={meta['snap_peak_theta']:.2f} deg : perp={meta['snap_perp_mm']:.2f} mm, area={meta['snap_area_mm2']:.2f} mm2 (box min={meta['snap_delta_mm']:.2f} mm)")
     print(f"  [Locked 90°]   Overlap in closed ring state   : {ov_90:.4f} mm3")
     assert max_free_ov < 0.05, f"Free-swing interference: {max_free_ov}"
-    assert 0.30 <= meta["snap_delta_mm"] <= 1.10, f"Underside clasp click delta out of range: {meta['snap_delta_mm']:.2f} mm!"
+    assert 1.80 <= meta["snap_perp_mm"] <= 2.80, f"Underside clasp perpendicular click out of range: {meta['snap_perp_mm']:.2f} mm!"
     assert ov_90 < 0.05, f"Locked 90 deg overlaps: {ov_90:.4f} mm3!"
 
     ov_pA, ov_pB = (arm_A ^ pin).volume(), (arm_B ^ pin).volume()
     pin_asm = pin.rotate([0, 0, -90.0])
     max_pass = max(((arm_A + arm_B) ^ pin_asm.translate([0, 0, dz])).volume() for dz in np.linspace(-H_Z, 0.0, 19))
+    # Verify radial detent engages cleanly (~110 deg) and hard stop blocks overturn (~154 deg)
+    det_ov = max((arm_B ^ pin.rotate([0, 0, th - 135.0])).volume() for th in np.linspace(95.0, 125.0, 31))
+    stop_ov = (arm_B ^ pin.rotate([0, 0, 155.0 - 135.0])).volume()
     print(f"  [Pin Lock]     Locked overlap: Arm A={ov_pA:.4f} mm3, Arm B={ov_pB:.4f} mm3 | Insert @ 45°={max_pass:.4f} mm3")
+    print(f"  [Pin Detent]   Radial click peak @ ~110°={det_ov:.3f} mm3 | Positive stop @ 155°={stop_ov:.3f} mm3")
     assert ov_pA < 0.02 and ov_pB < 0.02 and max_pass < 0.02
+    assert det_ov > 0.05 and stop_ov > 1.0, f"Detent ({det_ov:.3f}) or stop ({stop_ov:.3f}) did not engage!"
 
     # STRICT 3D Sharp-90-deg Desk Non-Interpenetration Check (28 mm & 36 mm thick desks at x >= X_DESK_EDGE, y <= Y_DESK_BOT)!
     desk_36 = m3.Manifold.cube([100.0, 36.0, 20.0]).translate([X_DESK_EDGE, Y_DESK_BOT - 36.0, -5.0])

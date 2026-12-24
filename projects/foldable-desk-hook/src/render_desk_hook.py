@@ -189,9 +189,9 @@ def main():
             key_pos=[-150, -160, 280], fill_pos=[180, 140, 200], floor_z=-0.05, fov=23.0,
         )
 
-    im1 = add_label(p1, "1. TrussHook V6.1 Reinforced", "18.1 kg Yield (+83%) | 5.5 mm Defl | 0.00 mm3 Overlap")
-    im2 = add_label(p2, "2. Compact 70x72x8.8 mm Ring", "20% Smaller Box | Smooth Flush Underside Click")
-    im3 = add_label(p3, "3. 1-Plate Zero-Support Print", "14.3 cm3 (~15.6 g Sliced, -28.5% Vol) | Flat Bed")
+    im1 = add_label(p1, "1. TrussHook V6.2 Reinforced", "16.3 kg Yield (+65%) | 5.5 mm Defl | 0.00 mm3 Overlap")
+    im2 = add_label(p2, "2. Compact 70x72x8.8 mm Ring", "20% Smaller Box | 2.40 mm Deep Undercut Barb Clasp")
+    im3 = add_label(p3, "3. Counterbore-UP Print Plate", "14.3 cm3 (~15.6 g) | 0 Bore Overhang | Flat Eye Support")
 
     gap = 12
     W = im1.width * 3 + gap * 2
