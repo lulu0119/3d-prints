@@ -167,8 +167,8 @@ def main():
         font = ImageFont.load_default()
     m_est = abs(hk.manifold_to_trimesh(box).volume) / 1000.0 * 1.24 * 0.98
     draw.text((18, 16), f"Front-Top 3/4 | 140x100x60 Clear Inner (~{m_est:.0f}g PLA)", fill=(235, 238, 242), font=font)
-    draw.text((w + gap + 18, 16), "Rear 3/4 | Integrated Dual SKADIS Hooks (80mm Pitch)", fill=(235, 238, 242), font=font)
-    draw.text((w * 2 + gap * 2 + 18, 16), "Side Profile | 90-Deg Vertical Walls & Hook Contour", fill=(235, 238, 242), font=font)
+    draw.text((w + gap + 18, 16), "Rear 3/4 | 4x Dual-Row SKADIS J-Hooks (80x40mm Pitch)", fill=(235, 238, 242), font=font)
+    draw.text((w * 2 + gap * 2 + 18, 16), "Side Profile | 90-Deg Walls & Upper/Lower J-Hooks", fill=(235, 238, 242), font=font)
 
     out_png = os.path.join(REFS_DIR, "render_tissue_box_hero.png")
     canvas.save(out_png)

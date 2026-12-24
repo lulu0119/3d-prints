@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """
 Minimalist 1-Piece IKEA SKADIS Bottom-Pull Tissue Box (140 x 100 x 60 mm Clear Inner Cavity)
-with Integrated Double-Slot Snap-Lock Hooks (1:1 from skadis-universal-hook "40 50" Spec).
+with Dual-Row Integrated SKADIS J-Hooks (4x Simple Drop-In Hooks, NO Anti-Drop Snap Latch).
 
 Design Highlights:
   - Strictly vertical straight-up-and-down shell (0.00 deg wall tilt/draft from bottom to top!)
   - Unobstructed clear inner cavity: 140.0 x 100.0 x 60.0 mm (zero internal brackets/protrusions!)
-  - Integrated dual SKADIS double-slot snap-lock hooks fused directly onto the 2.00 mm solid flat back wall
-    at X = ±40.0 mm (80.0 mm = 2 x 40.0 mm exact SKADIS pitch, matching 01_skadis_universal_hook_x1.stl 1:1!)
+  - 4x integrated SKADIS J-hooks (2 columns x 2 rows = 80.0 mm horizontal x 40.0 mm vertical exact pitch):
+      * Both upper AND lower rows are simple downward-pointing J-hooks (no tight anti-drop snap-arm!)
+      * 10.4 mm tall hook slides straight horizontally into 15.0 mm SKADIS slots (+4.6 mm entry margin!)
+        and drops straight down ~5.5 mm to seat flush against the 5.0 mm board (5.30 mm board gap)
   - Flush back wall (Y = 0.0 mm) sits dead-vertical against the SKADIS pegboard with zero forward tilt/sag
   - Crisp 1.26 mm (3-perimeter) front/side walls + 1.20 mm floor + 114 x 16 mm double-chamfered bottom pull-slot
 
 Exports:
-  - out/01_skadis_tissue_box_140x100.stl : Complete 1-piece tissue box with integrated SKADIS hooks
+  - out/01_skadis_tissue_box_140x100.stl : Complete 1-piece tissue box with 4x integrated SKADIS J-hooks
   - out/tissue_box_preview.glb           : 3D preview
 
 Usage:
@@ -62,13 +64,21 @@ PULL_SLOT_L = 114.0                       # 13.0 mm solid end margin each side i
 PULL_SLOT_W = 16.0
 Y_PULL_MID = 0.5 * (Y_BACK_IN + Y_FRONT_IN)  # 52.00 mm
 
-# Dual integrated SKADIS double-slot snap-lock hooks (exact 80.0 mm = 2 x 40.0 mm SKADIS pitch!)
-# IMPORTANT: HOOK_Z_TOP MUST sit flush with the top rim (BOX_H) so zero back-wall material protrudes
-# above the upper J-hook; otherwise the upper wall crashes into the SKADIS board during tilt-in mounting!
-HOOK_XS = (-40.0, +40.0)
-HOOK_Z_TOP = BOX_H                        # Flush with top rim (Z = 24.75 .. 61.20 mm, 36.45 mm double-slot span)
-HOOK_EMBED_D = 1.00                       # Embedded inside the 2.00 mm back wall (clear of inner top rim chamfer!)
-HOOK_SIDE_BEVEL = 0.55                    # Symmetric 45-deg smooth side rounding matching universal hook
+# 4x Integrated SKADIS J-Hooks (2 columns x 2 rows: 80.0 mm horizontal x 40.0 mm vertical pitch!)
+# Both upper and lower rows are identical simple drop-in J-hooks (NO anti-drop snap latch!):
+# - Straight horizontal slide-in (0 deg tilt!) through 15.0 mm SKADIS slots (10.4 mm hook -> +4.6 mm clearance!)
+# - Straight vertical drop (~5.5 mm) seats all 4 hooks snugly onto the 5.0 mm SKADIS board (5.30 mm gap!)
+HOOK_XS = (-40.0, +40.0)                  # Exact 80.0 mm = 2 x 40.0 mm horizontal SKADIS pitch
+HOOK_Z_PITCH = 40.0                       # Exact 40.0 mm vertical same-column SKADIS slot pitch
+HOOK_Z_TOP_UPPER = 57.00                  # Upper row top (4.20 mm cleanly below top rim; Z = 46.60..57.00)
+HOOK_Z_TOPS = (HOOK_Z_TOP_UPPER, HOOK_Z_TOP_UPPER - HOOK_Z_PITCH)  # (57.00, 17.00 mm)
+HOOK_THICK = 4.00                         # 4.0 mm wide (slides cleanly into 5.0 mm wide SKADIS slots)
+HOOK_BOARD_GAP = 5.40                     # +0.40 mm comfortable clearance over 5.0 mm painted SKADIS MDF
+HOOK_NECK_H = 4.80                        # Solid horizontal neck height
+HOOK_LIP_T = 4.50                         # Downward rear hook lip thickness (R = 2.25 mm rounded nose)
+HOOK_TOTAL_H = 10.40                      # Total hook height (15.0 mm slot -> 4.60 mm effortless entry room!)
+HOOK_EMBED_D = 1.00                       # Embedded inside the 2.00 mm flat back wall
+HOOK_SIDE_BEVEL = 0.55                    # Symmetric 45-deg smooth side rounding
 
 
 # =============================================================================
@@ -197,39 +207,34 @@ def build_box_shell() -> m3d.Manifold:
     return box
 
 
-def integrated_hook_profile_2d_pts(embed_d: float = HOOK_EMBED_D) -> list[tuple[float, float]]:
+def single_jhook_profile_2d_pts(embed_d: float = HOOK_EMBED_D) -> list[tuple[float, float]]:
     """
-    Exact 1:1 back SKADIS double-slot snap-lock contour from build_skadis_hook.py
-    (X_img in [0, 36.45] top->bottom, Y_img >= SPINE_DEPTH behind the board),
-    closed cleanly at Y_img = SPINE_DEPTH - embed_d inside the solid back wall.
+    Clean flat-seated SKADIS drop-in J-hook profile in local coordinates:
+      - x_img in [0.0, HOOK_TOTAL_H=10.40] (top -> bottom)
+      - y_img = 0.0 is SKADIS board front face (Y_world = 0.0); y_img > 0 protrudes behind the board (-Y_world)
+      - Flat 5.40 mm board seat at x_img = HOOK_NECK_H (4.80 mm) with small R=0.45 mm inner fillets ->
+        drops straight onto the 5.0 mm SKADIS MDF edge with full 5.60 mm rear catch lip & zero wedging!
     """
-    y_board = hk.SPINE_DEPTH          # 10.10 mm (Y_world = 0.0, flush board front face)
-    y_embed = y_board - embed_d       # Embedded inside the 2.00 mm back wall
+    r_in = 0.45                           # Subtle inner stress-relief fillet at board pocket corners
+    r_nose = HOOK_LIP_T / 2.0             # 2.25 mm rounded downward J-hook nose
+    y_back_max = HOOK_BOARD_GAP + HOOK_LIP_T  # 9.90 mm behind board front face
+    nose_cx = HOOK_TOTAL_H - r_nose       # 8.15 mm (nose bottom at x_img = 10.40 mm)
 
     pts = []
-    # Bottom edge embedded into back wall -> lower snap-arm detent bulb (EXACT 1:1!)
-    pts.append((hk.TOTAL_LEN, y_embed))
-    pts += hk.arc_pts(hk.SNAP_TIP_CX, hk.SNAP_TIP_CY, hk.SNAP_TIP_R, 0, 195, 28)
+    # Start embedded inside back wall just below pocket seat -> R=0.45 inner front corner -> flat seat -> R=0.45 inner rear corner
+    pts.append((HOOK_NECK_H + r_in, -embed_d))
+    pts.append((HOOK_NECK_H + r_in, 0.0))
+    pts += hk.arc_pts(HOOK_NECK_H + r_in, r_in, r_in, -90, -180, 10)
+    pts += hk.arc_pts(HOOK_NECK_H + r_in, HOOK_BOARD_GAP - r_in, r_in, -180, -270, 10)
 
-    # Inner curved snap waist curving cleanly into board-contact wall Y_img = y_board
-    p_start = pts[-1]
-    pts += hk.bezier_pts(p_start, (32.65, 15.2), (32.95, 13.0), (32.75, 11.8), 16)[1:]
-    pts += hk.bezier_pts((32.75, 11.8), (32.55, 10.6), (31.90, y_board), (30.50, y_board), 16)[1:]
+    # Rounded downward J-hook nose (x_img = 8.15 + 2.25 = 10.40 mm)
+    pts += hk.arc_pts(nose_cx, HOOK_BOARD_GAP + r_nose, r_nose, -90, 90, 28)
 
-    # Semicircular 5.0 mm SKADIS board pocket (EXACT 1:1!)
-    r_board = hk.BOARD_GAP / 2.0
-    pts += hk.arc_pts(hk.JHOOK_POCKET_CX, y_board + r_board, r_board, -90, -270, 28)
-
-    # Upper J-hook rounded nose (EXACT 1:1!)
-    r_nose = hk.JHOOK_ARM_H / 2.0
-    y_back_max = y_board + hk.BOARD_GAP + hk.JHOOK_ARM_H
-    pts += hk.arc_pts(hk.JHOOK_NOSE_CX, y_board + hk.BOARD_GAP + r_nose, r_nose, -90, 90, 28)
-
-    # Top-back rounded corner (EXACT 1:1!) -> top edge embedded into back wall
+    # Top-back rounded corner (R = 2.20 mm) -> top horizontal edge embedded into back wall
     pts += hk.arc_pts(2.20, y_back_max - 2.20, 2.20, 90, 180, 16)
-    pts.append((0.0, y_embed))
+    pts.append((0.0, -embed_d))
 
-    # Flip Y_img -> -Y_img and enforce strictly CCW winding for manifold3d
+    # Flip y_img -> -y_img so +Y_2d maps to +Y_world (front) and -Y_2d maps to -Y_world (rear behind board)
     ccw = []
     for x, y in pts:
         p = (float(x), float(-y))
@@ -284,42 +289,60 @@ def build_symmetric_rounded_extrusion(cs: m3d.CrossSection, thickness: float, be
     return res
 
 
-def build_integrated_hook_at(xc: float) -> m3d.Manifold:
-    """Build ONE upright integrated SKADIS double-slot snap-lock hook centered at X = xc."""
-    prof = integrated_hook_profile_2d_pts()
+def build_jhook_at(xc: float, z_top: float) -> m3d.Manifold:
+    """Build ONE upright integrated SKADIS drop-in J-hook centered at X = xc with top edge at Z = z_top."""
+    prof = single_jhook_profile_2d_pts()
     cs = m3d.CrossSection([prof])
-    raw = build_symmetric_rounded_extrusion(cs, hk.HOOK_THICK, HOOK_SIDE_BEVEL)
-    # Map (x_2d=X_img, y_2d=-Y_img, z_ext=X) -> rotate(+90, Y) -> (z_ext, -Y_img, -X_img)
+    raw = build_symmetric_rounded_extrusion(cs, HOOK_THICK, HOOK_SIDE_BEVEL)
+    # Map (x_2d=x_img, y_2d=-y_img, z_ext=X) -> rotate(+90, Y) -> (z_ext, -y_img, -x_img)
     return raw.rotate([0.0, 90.0, 0.0]).translate([
-        xc - hk.HOOK_THICK / 2.0,
-        hk.SPINE_DEPTH,
-        HOOK_Z_TOP,
+        xc - HOOK_THICK / 2.0,
+        0.0,
+        z_top,
     ])
 
 
 def build_tissue_box() -> m3d.Manifold:
     box = build_box_shell()
     for xc in HOOK_XS:
-        box = box + build_integrated_hook_at(xc)
+        for z_top in HOOK_Z_TOPS:
+            box = box + build_jhook_at(xc, z_top)
     return box
+
+
+def _build_virtual_skadis_board(board_t: float = 5.05) -> m3d.Manifold:
+    """
+    Build an exact 3D virtual IKEA SKADIS pegboard (Y in [-board_t, 0.0]) with real 5.0 x 15.0 mm
+    stadium slots on the 40.0 mm x 40.0 mm grid aligned to our 4 seated J-hooks!
+    When seated (dZ = 0), each hook's pocket roof (Z = z_top - HOOK_NECK_H) rests on the slot's
+    rounded bottom edge (with 1.0 mm stadium-corner offset at X = ±2.0 mm -> slot bottom at Z_seat - 1.0).
+    """
+    board = m3d.Manifold.cube([220.0, board_t, 120.0]).translate([-110.0, -board_t, -20.0])
+    # Stadium slot in XZ plane: width = 5.0 mm (R = 2.5 mm), total height = 15.0 mm
+    slot_w, slot_h = 5.0, 15.0
+    slot_ring = rounded_rect_ring_xy(-slot_w / 2.0, slot_w / 2.0, 0.0, slot_h, slot_w / 2.0 - 0.01, 14)
+    slot_cs = m3d.CrossSection([slot_ring])
+    # Extrude along Y across the full board thickness: (x, z, y) -> rotate(90, X) -> (x, -y, z)
+    slot_man = m3d.Manifold.extrude(slot_cs, board_t + 2.0).translate([0.0, 0.0, -1.0]).rotate([90.0, 0.0, 0.0])
+    for xc in HOOK_XS:
+        for z_top in HOOK_Z_TOPS:
+            # Seat flat hook pocket (z_top - HOOK_NECK_H) cleanly on the 5.0 mm stadium slot bottom
+            # (at X = ±1.75 mm of the 4.0 mm bevelled hook, stadium bottom arc is ~0.75 mm above slot_bot)
+            z_slot_bot = (z_top - HOOK_NECK_H) - 0.80
+            board = board - slot_man.translate([xc, 1.0, z_slot_bot])
+    return board
 
 
 def verify_geometry(tissue_box: m3d.Manifold):
     """
     Verify:
       1. Exact 140.0 x 100.0 x 60.0 mm straight vertical unobstructed inner cavity (0.00 deg tilt)
-      2. Integrated hook rear profile (Y <= -0.05 mm) matches our universal hook geometry 1:1
-      3. Clean fit against a virtual 5.0 mm IKEA SKADIS pegboard (40 mm x 40 mm slot pitch)
+      2. Strictly 90-deg vertical outer walls at Z = 1 / 15 / 30 / 45 / 60 mm
+      3. Full 3D kinematic slide-in + drop-down verification against a real 5.05 mm IKEA SKADIS pegboard
+         with 5.0 x 15.0 mm stadium slots at exact 80.0 mm horizontal x 40.0 mm vertical pitch!
     """
     # 1. Verify full-height 140.0 x 100.0 x 60.0 mm clear inner block has ZERO collision!
-    #    Inset by 0.02 mm to stay strictly inside the walls; also verify outer walls are strictly vertical!
     eps = 0.02
-    inner_probe = m3d.Manifold.cube([INNER_W - 2 * eps, INNER_D - 2 * eps, INNER_H - eps]).translate([
-        -(INNER_W / 2.0 - eps),
-        Y_BACK_IN + eps,
-        FLOOR_T + eps,
-    ])
-    # Clip corners of probe to match R_in
     r_in = CORNER_R - WALL
     iw = INNER_W / 2.0 - eps
     probe_ring = rounded_rect_ring_xy(-iw, +iw, Y_BACK_IN + eps, Y_FRONT_IN - eps, r_in, 14)
@@ -328,7 +351,7 @@ def verify_geometry(tissue_box: m3d.Manifold):
     print(f"Inner cavity check (140.0 x 100.0 x 60.0 mm straight vertical) -> overlap = {ov_inner:.4f} mm3")
     assert ov_inner < 1e-3, f"Inner cavity obstruction detected: {ov_inner}"
 
-    # 2. Verify verticality of outer shell using native Manifold3D slices (zero scipy dependency!)
+    # 2. Verify verticality of outer shell using native Manifold3D slices
     for z_chk in [1.0, 15.0, 30.0, 45.0, 60.0]:
         cs_z = tissue_box.slice(z_chk)
         pts = np.vstack([np.asarray(poly) for poly in cs_z.to_polygons()])
@@ -342,26 +365,24 @@ def verify_geometry(tissue_box: m3d.Manifold):
         assert abs(y_min - 0.0) < 0.05, f"Back wall tilt at Z={z_chk}: {y_min}"
         assert abs(y_max - OUTER_D) < 0.05, f"Front wall tilt at Z={z_chk}: {y_max}"
 
-    # 3. Verify integrated hooks match 01_skadis_universal_hook_x1.stl rear profile (Y <= -0.1 mm)
-    rear_clip = m3d.Manifold.cube([OUTER_W + 40.0, 40.0, BOX_H + 40.0]).translate([-(OUTER_W / 2.0 + 20.0), -40.1, -20.0])
-    int_rear = tissue_box ^ rear_clip
-    ref_hook_raw = hk.build_universal_hook()
-    ref_u = ref_hook_raw.rotate([0.0, 90.0, 0.0]).translate([-hk.HOOK_THICK / 2.0, hk.SPINE_DEPTH, HOOK_Z_TOP])
-    ref_rear = (ref_u.translate([HOOK_XS[0], 0.0, 0.0]) + ref_u.translate([HOOK_XS[1], 0.0, 0.0])) ^ rear_clip
-    bb_int = int_rear.bounding_box()
-    bb_ref = ref_rear.bounding_box()
-    print(f"Integrated hook rear bbox: X=[{bb_int[0]:.2f},{bb_int[3]:.2f}], Y=[{bb_int[1]:.2f},{bb_int[4]:.2f}], Z=[{bb_int[2]:.2f},{bb_int[5]:.2f}]")
-    print(f"Universal  hook rear bbox: X=[{bb_ref[0]:.2f},{bb_ref[3]:.2f}], Y=[{bb_ref[1]:.2f},{bb_ref[4]:.2f}], Z=[{bb_ref[2]:.2f},{bb_ref[5]:.2f}]")
-    for idx in range(6):
-        assert abs(bb_int[idx] - bb_ref[idx]) < 0.08, f"Rear hook bbox mismatch at idx {idx}: {bb_int[idx]} vs {bb_ref[idx]}"
-
-    # 4. Verify tilt-in mountability: zero back wall above HOOK_Z_TOP so box tilts 20-30 deg without hitting board!
-    dz_above = BOX_H - HOOK_Z_TOP
-    assert dz_above <= 1e-6, f"Back wall extends {dz_above:.2f} mm above HOOK_Z_TOP -> blocks tilt-in mounting!"
-    y_lower_25 = -10.20 * math.cos(math.radians(25.0)) + hk.TOTAL_LEN * math.sin(math.radians(25.0))
-    print(f"Tilt-in mount check @ 25 deg | wall above hook={dz_above:.2f} mm (must be 0) | "
-          f"lower snap-arm tip Y=+{y_lower_25:.2f} mm (>0 clears SKADIS board!)")
-    assert y_lower_25 > 5.0, "Lower snap-arm does not clear board at 25 deg tilt!"
+    # 3. Full 3D Virtual SKADIS Pegboard Slide-In + Drop-Down Kinematic Verification!
+    #    Test against a slightly thick 5.10 mm painted MDF board to guarantee zero real-world binding!
+    board = _build_virtual_skadis_board(board_t=5.10)
+    # Phase A: Straight horizontal insertion at dZ = +6.2 mm (0 deg tilt!) across dY = 12 -> 0.1 mm
+    max_ins_ov = max(
+        (tissue_box.translate([0.0, dy, 6.2]) ^ board).volume()
+        for dy in [12.0, 9.0, 6.0, 4.0, 2.0, 0.5, 0.1]
+    )
+    # Phase B: Straight vertical drop-down at dY = 0.10 mm from dZ = +6.2 -> +0.25 mm (seated on slot bottom!)
+    max_drop_ov = max(
+        (tissue_box.translate([0.0, 0.10, dz]) ^ board).volume()
+        for dz in [6.2, 5.0, 3.5, 2.0, 1.0, 0.25]
+    )
+    print(f"3D SKADIS mount check (5.10 mm board, 4x 5x15 mm slots @ 80x40 mm pitch):")
+    print(f"  Straight horizontal slide-in (dZ=+6.2 mm, dY=12..0.1 mm) max overlap = {max_ins_ov:.4f} mm3")
+    print(f"  Straight vertical drop-down  (dY=0.10 mm, dZ=6.2..0.25 mm) max overlap = {max_drop_ov:.4f} mm3")
+    assert max_ins_ov < 1e-3, f"Horizontal slide-in collision with SKADIS board: {max_ins_ov}"
+    assert max_drop_ov < 1e-3, f"Vertical drop-down collision with SKADIS board: {max_drop_ov}"
 
 
 def main():
