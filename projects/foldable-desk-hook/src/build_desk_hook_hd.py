@@ -7,7 +7,8 @@ Built alongside TrussHook V6.2 (preserving V6.2 untouched!) for maximum load cap
      - Takes advantage of the already-supported flat half-lap eye underside: BOTH Arm A's eye (-Z side)
        and Arm B's eye (+Z side) grow +2.00 mm outward into symmetrical chamfered hub bosses!
      - On the print bed, BOTH arm bodies still sit 100% flat (z_bed = 0..8.80), while the +2.00 mm hub
-       bosses grow straight UPWARD (z_bed = 8.80..10.80) -> ZERO extra support!
+       bosses grow straight UPWARD (z_bed = 8.80..10.80); both flat half-lap eye undersides still require
+       build-plate support with a dissimilar support interface material (e.g., PETG / Support-for-PLA, 0 mm Top Z).
      - Bearing ring web per arm jumps from 2.70 mm to 4.55 mm (+68.5% thicker, 9.10 mm total bearing!).
   2. Enlarged Pivot Shaft & Eye:
      - Pin shaft Ø9.20 mm (was Ø7.20 mm, +63% shear area, +109% bending stiffness), Ø20.90 mm eye
@@ -390,7 +391,8 @@ def _hub_boss_mask() -> m3.CrossSection:
     # Extended thickened hub boss mask: covers the entire 360-deg eye + blends smoothly into
     # the adjacent spine/buttress neck (radius R_EYE_OUT + 3.2 mm)! Because Arm A's boss lives
     # strictly in z in [-H_BOSS, 0] and Arm B's boss lives strictly in z in [H_Z, H_Z + H_BOSS],
-    # they NEVER collide during 0..90 deg folding, and BOTH grow UPWARD on the print bed (0 extra support)!
+    # they NEVER collide during 0..90 deg folding, and BOTH grow UPWARD on the print bed
+    # (support + dissimilar interface material still required under both flat eye undersides).
     return circle_cs(R_EYE_OUT + 3.20, 0.0, 0.0, 96)
 
 
@@ -549,7 +551,7 @@ def build_print_plate(arm_A: m3.Manifold, arm_B: m3.Manifold, pin: m3.Manifold):
     # On print bed:
     #   - Arm A flipped: arm body sits 100% flat at z_bed=0..8.80; eye boss grows UP to z_bed=10.80, counterbore UP!
     #   - Arm B upright: arm body sits 100% flat at z_bed=0..8.80; eye boss grows UP to z_bed=10.80, counterbore+detents UP!
-    #   - ONLY the single flat horizontal eye underside at z_bed=4.55 needs build-plate support!
+    #   - Both flat horizontal eye undersides at z_bed=4.55 require build-plate support + dissimilar support interface material (0 mm Top Z).
     A_flip = arm_A.rotate([180, 0, 0])
     bA = A_flip.bounding_box()
     A_bed = A_flip.translate([-bA[0], -bA[1], -bA[2]])

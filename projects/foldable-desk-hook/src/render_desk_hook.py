@@ -4,7 +4,7 @@ Studio Path-Tracing Renderer for TrussHook (Foldable Desk Bag Hook).
 Renders a crisp 3-panel hero image using Mitsuba 3 (metal_ad_rgb, low-distortion fov=22 deg):
   - Left:   Unfolded Working C-Hook mounted on a 30 mm oak desk edge
   - Center: Folded Closed-Loop Ring (76 x 80 x 8.6 mm, clips straight onto backpack strap)
-  - Right:  1-Plate Zero-Support Flat Print Layout (Arm A + flipped Arm B + horizontal Bayonet Pin)
+  - Right:  1-Plate Flat Print Layout (requires build-plate support + dissimilar support interface material under both half-lap eyes)
 
 Usage:
   uv run --with mitsuba --with manifold3d --with trimesh --with numpy --with pillow python projects/foldable-desk-hook/src/render_desk_hook.py
@@ -171,7 +171,7 @@ def main():
             key_pos=[-120, -160, 260], fill_pos=[180, 120, 180], floor_z=-0.05, fov=22.0,
         )
 
-        # --- PANEL 3: 1-Plate Zero-Support Print Layout (3 flat parts) ---
+        # --- PANEL 3: 1-Plate Flat Print Layout (requires support + dissimilar interface material under both eyes) ---
         bbp = (A_bed + B_bed + P_bed).bounding_box()
         px, py = 0.5 * (bbp[0] + bbp[3]), 0.5 * (bbp[1] + bbp[4])
         pA_ply, pB_ply, pP_ply = [os.path.join(tmp, f) for f in ("pA.ply", "pB.ply", "pP.ply")]
@@ -191,7 +191,7 @@ def main():
 
     im1 = add_label(p1, "1. TrussHook V6.2 Reinforced", "16.3 kg Yield (+65%) | 5.5 mm Defl | 0.00 mm3 Overlap")
     im2 = add_label(p2, "2. Compact 70x72x8.8 mm Ring", "20% Smaller Box | 2.40 mm Deep Undercut Barb Clasp")
-    im3 = add_label(p3, "3. Counterbore-UP Print Plate", "14.3 cm3 (~15.6 g) | 0 Bore Overhang | Flat Eye Support")
+    im3 = add_label(p3, "3. Counterbore-UP Print Plate", "14.3 cm3 (~15.6 g) | Needs Support + Interface Material")
 
     gap = 12
     W = im1.width * 3 + gap * 2

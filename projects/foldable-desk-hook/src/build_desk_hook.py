@@ -550,7 +550,7 @@ def build_print_plate(arm_A: m3.Manifold, arm_B: m3.Manifold, pin: m3.Manifold):
     # V6.2 Print Orientation: BOTH counterbores face STRAIGHT UP (z_bed = 7.25..8.80 mm)!
     # - Arm A flipped (rotate X 180°): counterbore faces UP, flat eye underside at z_bed = 4.55 mm
     # - Arm B upright (rotate Z 180° for compact nesting): counterbore + radial detents + stops face UP!
-    # - Only a single flat Ø16.9 mm support pad under each eye is needed (enable normal/tree support on build plate only).
+    # - Both flat Ø16.9 mm half-lap eye undersides require build-plate support with a dissimilar support interface material (e.g., PETG/Support-for-PLA on X2D dual-extruder, 0 mm Top Z distance) for a clean hinge mating face.
     A_flip = arm_A.rotate([180, 0, 0])
     bA = A_flip.bounding_box()
     A_bed = A_flip.translate([-bA[0], -bA[1], -bA[2]])
