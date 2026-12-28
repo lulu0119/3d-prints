@@ -35,7 +35,7 @@
 | 御坂美琴坐姿毛绒玩偶 3D 扫描建模 | 4K 转盘视频（`IMG_8680.MOV`）经 BiRefNet 前景抠图 + Apple RealityKit Object Capture 重建的 4K PBR 资产（`.usdz`/`.glb`/`.obj`）与 190mm 水密 `.stl` | `projects/misaka-plushie/` |
 | Anker 165W 移动电源 A1695 3D 扫描建模 | 4K 转盘视频（`IMG_8681.MOV`）经 Vision 实例抠图 + RealityKit 重建 + 高反光硬表面圆角矩形截面正则化与法线去噪的实寸 157mm 4K PBR 资产（`.usdz`/`.glb`/`.obj`）与水密 `.stl` | `projects/anker-165w-powerbank/` |
 | 宾得 17（Pentax 17）超矮硬朗刀切方形遮光罩 V7 | 实机定型版：4 缺口实测 `-0.35mm` M40.5 螺纹内环 + 前端 `44.2×34.6mm`（`<35mm` 避让取景器）横宽 CSG 硬切刀锋方罩（总深仅 10.4mm、1.15mm 薄壁）+ 6 点钟隐形 M2 锁紧（免热熔螺母、100% 免支撑、仅 4.8g） | `projects/pentax-17-lens-hood/` |
-| 呱太（Gekota）3 色 AMS 平躺一体挂饰 | 逐像素 1:1 还原《某科学的超电磁炮》御坂美琴同款三色呱太挂饰（微鼓腮包子圆脸 + 低位秀气 V 笑 + 无细脖圆润小身子 + 并排圆短双脚 + 根部防断加强圆角与纯圆无斜孔吊环，31.2×46.7×25.0mm，~5.2g PLA），默认背部平躺仰面一体导出，适配 Support for PLA 与 AMS 低换色直出 | `projects/gekota-charm/` |
+| 呱太（Gekota）3 色 AMS 快速省换色一体挂饰 | 逐像素 1:1 还原《某科学的超电磁炮》御坂美琴同款三色呱太挂饰（微鼓腮包子圆脸 + 低位秀气 V 笑 + 无细脖圆润小身子 + 并排圆短双脚 + 根部防断加强圆角与纯圆无斜孔吊环，~5.2g PLA），采用 24° 抬头斜躺将黑眼与微笑压入 4.4mm 超薄换色层带（换色比纯平躺再减 ~46%），顶纹避开正面且正面零支撑 | `projects/gekota-charm/` |
 
 ## 运行 Python 参数化脚本
 

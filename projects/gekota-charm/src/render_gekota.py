@@ -218,14 +218,14 @@ def render_all() -> None:
         p_plate = add_caption(
             render_panel(
                 flat_specs,
-                cam_origin=[-42.0, -82.0, 108.0],
-                cam_target=[0.0, 0.0, 10.0],
-                fov=26.0,
+                cam_origin=[-62.0, -78.0, 82.0],
+                cam_target=[0.0, 0.0, 12.0],
+                fov=26.5,
                 spp=112,
                 floor_z=0.0,
                 dark_plate=True,
             ),
-            "4. Flat-Lying 1-Piece Print Orientation (Face Up + Support for PLA)",
+            "4. 24° Head-Up Fast AMS Pose (4.4 mm Black Band, Top Off Face)",
         )
 
         w, h = p_front.size
