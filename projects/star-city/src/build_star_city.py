@@ -5,12 +5,15 @@ Target Printer: Bambu Lab X2D (Single-nozzle build volume 256 x 256 x 260 mm)
 
 3 Independent Printable Parts (2 core structural layers + 1 optional vertical rocket):
   1. 01_base_housing.stl    — Layer 1 (Matte Charcoal PLA):
-       * Outer Ø248.0 mm x 31.5 mm tall circular high wall + 2.4 mm solid floor
-       * Two parallel 10.6 mm LED strip guide lanes directly underneath STAR • CITY (Y = +/- 5.6 mm)
-       * 9.6 mm internal light & wiring cavity (Z = 2.4 .. 12.0 mm)
-       * Support-free rear USB power cable exit channel at 12 o'clock (Y = +124 mm, Z = 2.4 .. 8.4 mm)
-         + internal wire routing guide posts below the city base
-       * 4.0 mm wide internal support ledge at Z = 12.0 mm + 12 o'clock anti-rotation alignment key
+       * Outer Ø248.0 mm x 34.5 mm tall circular high wall + 2.4 mm solid floor
+       * 500 mm banked S-shaped mounting track for 5V 5mm 0.5m COB LED strip:
+         extended 172 mm center leg (X = -88..+84 mm) covering ALL 8 STAR • CITY letters including
+         S & Y, smooth 24 mm helicoid twist ramps, two 164 deg R=18.0 mm concave 90 deg banked
+         U-turns (zero geodesic curvature!), and 16 deg swept North/South Ring-2 illumination arms
+       * 12.6 mm internal light & wiring cavity (Z = 2.4 .. 15.0 mm; wide 7.9 mm beam spread below city!)
+       * NW heat-shrink strain-relief entry ramp + wire routing guide posts + support-free
+         45-deg-peaked rear cable exit tunnel at 12 o'clock (8.0 x 7.6 mm, Z = 2.4 .. 10.0 mm)
+       * 4.0 mm wide internal support ledge at Z = 15.0 mm + 12 o'clock anti-rotation alignment key
   2. 02_city_top.stl        — Layer 2 (Matte Charcoal PLA):
        * Flat-bottom Ø233.2 mm city disc sitting directly on Layer 1's Z = 12.0 mm ledge
          (0.20 mm radial assembly clearance, keyed at 12 o'clock over the 2 LED strips)
@@ -49,11 +52,11 @@ R_LEDGE_IN = R_INNER_RIM - 4.0     # 112.8 mm (4.0 mm wide circular support shel
 
 # Vertical Z-Stack (in assembled coordinates — 2-layer direct LED lighting, no diffuser plate):
 BASE_FLOOR_T = 2.4           # Layer 1 solid floor (Z = 0.0 .. 2.4 mm)
-CAVITY_H = 9.6               # Light & wiring cavity height (Z = 2.4 .. 12.0 mm)
-Z_LEDGE = BASE_FLOOR_T + CAVITY_H  # 12.0 mm (top of internal shelf; underside of Layer 2 city disc)
-Z_CITY_BOT = Z_LEDGE         # 12.0 mm (city disc rests directly on the Z = 12.0 mm circular ledge!)
+CAVITY_H = 12.6              # Light & wiring cavity height (Z = 2.4 .. 15.0 mm -> wide 7.9 mm light cone under S & Y!)
+Z_LEDGE = BASE_FLOOR_T + CAVITY_H  # 15.0 mm (top of internal shelf; underside of Layer 2 city disc)
+Z_CITY_BOT = Z_LEDGE         # 15.0 mm (city disc rests directly on the Z = 15.0 mm circular ledge!)
 WALL_ABOVE_CITY = 19.5       # Outer high wall rises 19.5 mm above city bottom plane
-RIM_TOTAL_H = Z_CITY_BOT + WALL_ABOVE_CITY  # 31.5 mm total height of Layer 1 outer wall
+RIM_TOTAL_H = Z_CITY_BOT + WALL_ABOVE_CITY  # 34.5 mm total height of Layer 1 outer wall
 RIM_CHAMFER = 1.1            # Clean outer top bevel on Layer 1 high wall
 
 # Anti-rotation alignment key at 12 o'clock (X = 0, Y = +R_INNER_RIM)
@@ -63,8 +66,25 @@ NOTCH_W = KEY_W + 0.40       # 3.6 mm mating notch on Layer 2 city disc (0.20 mm
 NOTCH_DEPTH = KEY_DEPTH + 0.25
 
 # Power cable exit channel at 12 o'clock rear (between Layer 1 floor & Layer 2 city disc)
-WIRE_EXIT_W = 5.6            # Fits standard 3.5-4.5 mm USB power cable cleanly
-WIRE_EXIT_H = 5.4            # Z = 2.4 .. 8.4 mm (well below Z_LEDGE = 12.0 mm)
+# 10.0 mm wide x 10.2 mm tall (5.2 mm straight sides + 45-deg peaked roof, Z = 2.4..12.6 mm < 15.0 mm)
+# -> 5mm COB strip + bulky ~6.5-7.5mm x 4.5mm heat-shrink sleeve thread in effortlessly from outside!
+WIRE_EXIT_W = 10.0           # Generous width for 5mm COB strip + white heat-shrink solder joint
+WIRE_EXIT_SIDE_H = 5.2       # Vertical side height before 45-deg roof (+5.0 mm -> Z_top = 12.6 mm, 2.4 mm under ledge)
+
+# 5V 5mm 0.5m COB LED Strip — Banked S-Track Parameters (all in mm)
+COB_STRIP_W = 5.0            # Nominal COB LED strip width
+COB_STRIP_T = 1.6            # Nominal COB LED strip thickness (FPC + phosphor + 3M adhesive)
+TRACK_SLOT_W = 5.6           # Channel width (+0.30 mm clearance/side so 5.0mm strip seats without binding)
+TRACK_RIM_W = 0.85           # Guide rim width along +/-b
+TRACK_WALL_T = 2.4           # Backing wall thickness behind strip along -n
+TRACK_Z_CENTER = 5.4         # Constant ribbon centerline Z (flat bed Z=5.4; vert slot Z=2.6..8.2; peak Z=9.05 < 15.0)
+S_X_WEST = -88.0             # West turn tangent directly past S (-88.0..-68.6) -> S fully lit!
+S_X_EAST = +84.0             # East turn tangent directly past Y (+61.7..+82.4) -> Y fully lit!
+S_R = 18.0                   # Banked U-turn centerline radius (R=18mm > 15mm COB spec; fits inside R_LEDGE_IN=112.8)
+S_ARM_TILT_DEG = 16.0        # Gentle diagonal sweep of North & South arms to hug Ring 2 (12 & 6 o'clock hero slabs!)
+S_TWIST_LEN = 24.0           # Smooth C1 helicoid twist ramp length (0 deg <-> 90 deg; 1.84% peak edge strain)
+S_TARGET_LEN = 500.0         # Exact nominal 0.5m COB LED strip length
+S_TAIL_MARGIN = 8.0          # Open flat runoff past 500mm at SE tail for strip-length tolerance
 
 # Layer 2 City parameters (measured locally from Layer 2 bottom Z_local = 0.0)
 BASE_T = 3.0                 # Solid opaque road/ground plate of Layer 2
@@ -215,16 +235,418 @@ def rect_corners(cx, cy, w, d, angle_deg):
 
 
 # =============================================================================
-# 3. LAYER 1: BASE HOUSING + OUTER HIGH WALL + LED STRIP LANES + POWER WIRE EXIT
+# 3. LAYER 1: BASE HOUSING + BANKED S-TRACK FOR 5V 5MM 0.5M COB LED STRIP
 # =============================================================================
+def _ease_twist(t: float, blend: float = 0.15) -> float:
+    """C1-smooth linear-with-quadratic-fillets ease on [0, 1]. Max slope = 1/(1-blend) = 1.1765."""
+    t = max(0.0, min(1.0, float(t)))
+    a = blend
+    if t < a:
+        return (t * t) / (2.0 * a * (1.0 - a))
+    if t <= 1.0 - a:
+        return (t - 0.5 * a) / (1.0 - a)
+    u = 1.0 - t
+    return 1.0 - (u * u) / (2.0 * a * (1.0 - a))
+
+
+def _s_track_geometry_params():
+    alpha = math.radians(S_ARM_TILT_DEG)
+    ca, sa = math.cos(alpha), math.sin(alpha)
+    turn_rad = math.pi - alpha               # 164 deg banked arc
+    l_uturn = S_R * turn_rad                 # 51.5221 mm each
+    l_center = S_X_EAST - S_X_WEST           # 172.0 mm
+    l_arm = (S_TARGET_LEN - l_center - 2.0 * l_uturn) / 2.0  # 112.4779 mm each
+
+    # East U-turn (center = (S_X_EAST, +S_R), CW from theta = pi/2 - alpha down to -pi/2)
+    e_in_x = S_X_EAST + S_R * sa
+    e_in_y = S_R + S_R * ca
+    # North arm runs along T_arm = (+ca, -sa) from n_start to (e_in_x, e_in_y)
+    n_start_x = e_in_x - l_arm * ca
+    n_start_y = e_in_y + l_arm * sa
+
+    # West U-turn (center = (S_X_WEST, -S_R), CCW from theta = +pi/2 up to 3*pi/2 - alpha)
+    w_out_x = S_X_WEST - S_R * sa
+    w_out_y = -S_R - S_R * ca
+    # South arm runs along T_arm = (+ca, -sa) from (w_out_x, w_out_y) to s_end_500 (+ tail)
+    s_end_500_x = w_out_x + l_arm * ca
+    s_end_500_y = w_out_y - l_arm * sa
+
+    return {
+        "x_w": S_X_WEST,
+        "x_e": S_X_EAST,
+        "alpha": alpha,
+        "ca": ca,
+        "sa": sa,
+        "turn_rad": turn_rad,
+        "l_uturn": l_uturn,
+        "l_center": l_center,
+        "l_arm": l_arm,
+        "e_in": (e_in_x, e_in_y),
+        "n_start": (n_start_x, n_start_y),
+        "w_out": (w_out_x, w_out_y),
+        "s_end_500": (s_end_500_x, s_end_500_y),
+        "s_total": S_TARGET_LEN + S_TAIL_MARGIN,
+    }
+
+
+def sample_banked_s_track(include_tail: bool = True):
+    """
+    Sample the continuous 500 mm extended-center banked S-shaped COB strip path (NW start -> SE end):
+      Seg 1 (North arm, 16 deg): NW (-19.2, +66.3) -> NE (+89.0, +35.3), flat 0 deg then ramps 0 -> +90 deg
+      Seg 2 (East U-turn):       CW 164 deg arc around (+84, +18), R=18 mm, constant +90 deg (shines into Y V-arms!)
+      Seg 3 (Center leg, Y=0):   (+84, 0) -> (-88, 0), ramps +90->0 -> 124mm flat under STAR•CITY -> 0->-90 deg
+      Seg 4 (West U-turn):       CCW 164 deg arc around (-88, -18), R=18 mm, constant -90 deg (shines into S portals!)
+      Seg 5 (South arm, 16 deg): SW (-93.0, -35.3) -> SE (+15.2, -66.3) [+8mm runoff], ramps -90->0 then flat
+
+    Frame convention at each station:
+      T = (tx, ty, 0)         unit tangent in XY
+      L = (-ty, tx, 0)        horizontal left normal (U x T)
+      b = cos(phi)*L + sin(phi)*U   transverse ribbon width axis
+      n = cos(phi)*U - sin(phi)*L   emitting face normal (+Z when phi=0, concave inward on both turns!)
+      Geodesic curvature kappa_g = kappa * cos(phi) == 0.0 IDENTICALLY everywhere!
+    """
+    p = _s_track_geometry_params()
+    x_w, x_e = p["x_w"], p["x_e"]
+    alpha, ca, sa = p["alpha"], p["ca"], p["sa"]
+    l_arm, l_uturn, l_center = p["l_arm"], p["l_uturn"], p["l_center"]
+    n_sx, n_sy = p["n_start"]
+    w_ox, w_oy = p["w_out"]
+    l_tw = S_TWIST_LEN
+    half_pi = math.pi / 2.0
+
+    s1 = l_arm
+    s2 = s1 + l_uturn
+    s3 = s2 + l_center
+    s4 = s3 + l_uturn
+    s5 = S_TARGET_LEN + (S_TAIL_MARGIN if include_tail else 0.0)
+
+    knots = [
+        (0.0,            s1 - l_tw,     1.6),   # North flat
+        (s1 - l_tw,      s1,            0.55),  # North -> East twist ramp (0 -> +90)
+        (s1,             s2,            0.85),  # East 164-deg banked U-turn (+90)
+        (s2,             s2 + l_tw,     0.55),  # East -> Center un-twist ramp (+90 -> 0)
+        (s2 + l_tw,      s3 - l_tw,     1.6),   # Center dead-flat (124 mm under T1 A R • C I T2!)
+        (s3 - l_tw,      s3,            0.55),  # Center -> West twist ramp (0 -> -90)
+        (s3,             s4,            0.85),  # West 164-deg banked U-turn (-90)
+        (s4,             s4 + l_tw,     0.55),  # West -> South un-twist ramp (-90 -> 0)
+        (s4 + l_tw,      s5,            1.6),   # South flat (+ tail runoff)
+    ]
+
+    s_vals = []
+    for a, b, step in knots:
+        if b <= a + 1e-6:
+            continue
+        n_seg = max(2, int(math.ceil((b - a) / step)))
+        pts = np.linspace(a, b, n_seg + 1)
+        if s_vals:
+            pts = pts[1:]
+        s_vals.extend(pts.tolist())
+
+    stations = []
+    for s in s_vals:
+        if s <= s1 + 1e-9:
+            # Seg 1: North swept arm heading (+ca, -sa)
+            x = n_sx + s * ca
+            y = n_sy - s * sa
+            tx, ty = ca, -sa
+            kappa = 0.0
+            if s <= s1 - l_tw:
+                phi = 0.0
+            else:
+                phi = +half_pi * _ease_twist((s - (s1 - l_tw)) / l_tw)
+        elif s <= s2 + 1e-9:
+            # Seg 2: East CW 164-deg banked U-turn around (x_e, +S_R)
+            u = (s - s1) / S_R
+            theta = (half_pi - alpha) - u
+            x = x_e + S_R * math.cos(theta)
+            y = +S_R + S_R * math.sin(theta)
+            tx, ty = math.sin(theta), -math.cos(theta)
+            kappa = -1.0 / S_R
+            phi = +half_pi
+        elif s <= s3 + 1e-9:
+            # Seg 3: Center leg heading West (-1, 0) along Y = 0 from x_e to x_w
+            u = s - s2
+            x = x_e - u
+            y = 0.0
+            tx, ty = -1.0, 0.0
+            kappa = 0.0
+            if u < l_tw:
+                phi = +half_pi * (1.0 - _ease_twist(u / l_tw))
+            elif u <= l_center - l_tw:
+                phi = 0.0
+            else:
+                phi = -half_pi * _ease_twist((u - (l_center - l_tw)) / l_tw)
+        elif s <= s4 + 1e-9:
+            # Seg 4: West CCW 164-deg banked U-turn around (x_w, -S_R)
+            u = (s - s3) / S_R
+            theta = half_pi + u
+            x = x_w + S_R * math.cos(theta)
+            y = -S_R + S_R * math.sin(theta)
+            tx, ty = -math.sin(theta), math.cos(theta)
+            kappa = +1.0 / S_R
+            phi = -half_pi
+        else:
+            # Seg 5: South swept arm heading (+ca, -sa)
+            u = s - s4
+            x = w_ox + u * ca
+            y = w_oy - u * sa
+            tx, ty = ca, -sa
+            kappa = 0.0
+            if u < l_tw:
+                phi = -half_pi * (1.0 - _ease_twist(u / l_tw))
+            else:
+                phi = 0.0
+
+        lx, ly = -ty, tx
+        stations.append((s, x, y, tx, ty, lx, ly, phi, kappa))
+
+    return stations
+
+
+def _track_section_lz(phi: float, z_floor: float = BASE_FLOOR_T - 0.6):
+    """
+    Support-free 10-vertex cross-section in local (L, Z) at bank angle phi in [-pi/2, +pi/2].
+    Returned in strictly CCW order in (L, Z) (so L x U = +T gives outward normals!).
+    """
+    wh = TRACK_SLOT_W / 2.0  # 2.8 mm
+    wr = TRACK_RIM_W         # 0.85 mm
+    tw = TRACK_WALL_T        # 2.6 mm
+    zc = TRACK_Z_CENTER      # 5.6 mm
+    c, s = math.cos(phi), math.sin(phi)
+
+    # Side guide lip heights along +n:
+    # Lower edge stays supported down to the floor; upper edge lip smoothly tapers to 0 by 40 deg
+    # with dv >= dd * tan(|phi|) bevel so n_z >= 0 EVERYWHERE -> LITERALLY ZERO OVERHANGS (>45 deg)!
+    lip_max = 1.05
+    if phi >= 0.0:
+        lip_a = lip_max
+        t_up = min(1.0, abs(phi) / math.radians(40.0))
+        lip_b = lip_max * ((1.0 - t_up) ** 2)
+        dv_a = 0.08
+        dv_b = max(0.08, min(wr * 0.75, lip_b * math.tan(min(abs(phi), math.radians(42.0))) + 0.08))
+    else:
+        lip_b = lip_max
+        t_up = min(1.0, abs(phi) / math.radians(40.0))
+        lip_a = lip_max * ((1.0 - t_up) ** 2)
+        dv_b = 0.08
+        dv_a = max(0.08, min(wr * 0.75, lip_a * math.tan(min(abs(phi), math.radians(42.0))) + 0.08))
+
+    def q(v, d):
+        return (v * c - d * s, zc + v * s + d * c)
+
+    v0 = q(-(wh + wr), lip_a)
+    v1 = q(-(wh + dv_a), lip_a)
+    v2 = q(-wh, 0.0)
+    v3 = q(+wh, 0.0)
+    v4 = q(+(wh + dv_b), lip_b)
+    v5 = q(+(wh + wr), lip_b)
+    b0 = q(-(wh + wr), -tw)
+    b5 = q(+(wh + wr), -tw)
+
+    p0 = (v0[0], max(z_floor + 0.10, v0[1]))
+    p1 = (v1[0], max(z_floor + 0.15, v1[1]))
+    p2 = (v2[0], max(z_floor + 0.20, v2[1]))
+    p3 = (v3[0], max(z_floor + 0.20, v3[1]))
+    p4 = (v4[0], max(z_floor + 0.15, v4[1]))
+    p5 = (v5[0], max(z_floor + 0.10, v5[1]))
+
+    # Backing shoulders drop cleanly straight down to z_floor (0 deg vertical walls!)
+    p6_l = max(p5[0] + 0.05, b5[0])
+    p6_z = max(z_floor + 0.10, b5[1])
+    p9_l = min(p0[0] - 0.05, b0[0])
+    p9_z = max(z_floor + 0.10, b0[1])
+
+    p6 = (p6_l, p6_z)
+    p7 = (p6_l, z_floor)
+    p8 = (p9_l, z_floor)
+    p9 = (p9_l, p9_z)
+
+    # CW order along top -> reverse to strictly CCW in (L, Z)
+    pts_ccw = list(reversed([p0, p1, p2, p3, p4, p5, p6, p7, p8, p9]))
+    # Sanity check positive area
+    area2 = 0.0
+    n_pts = len(pts_ccw)
+    for k in range(n_pts):
+        x0, y0 = pts_ccw[k]
+        x1, y1 = pts_ccw[(k + 1) % n_pts]
+        area2 += x0 * y1 - x1 * y0
+    assert area2 > 1.0, f"Degenerate track section at phi={math.degrees(phi):.1f} deg (area2={area2})"
+    return pts_ccw
+
+
+def build_banked_s_track_solid():
+    """Build watertight Manifold solid of the 500 mm banked S-track + NE heat-shrink ramp."""
+    stations = sample_banked_s_track(include_tail=True)
+    n_st = len(stations)
+    n_sec = 10
+
+    verts = []
+    for (_, x, y, _tx, _ty, lx, ly, phi, _kappa) in stations:
+        sec_lz = _track_section_lz(phi)
+        for (l_val, z_val) in sec_lz:
+            verts.append([x + l_val * lx, y + l_val * ly, z_val])
+
+    # Cap centroids (start i=0 and end i=n_st-1) — both flat sections (phi=0) where section is star-shaped
+    c0_xy = np.mean(verts[:n_sec], axis=0)
+    c1_xy = np.mean(verts[(n_st - 1) * n_sec:n_st * n_sec], axis=0)
+    idx_c0 = len(verts)
+    verts.append(c0_xy.tolist())
+    idx_c1 = len(verts)
+    verts.append(c1_xy.tolist())
+
+    tris = []
+    # Side quad strip: CCW in (L, Z) + marching along +T => outward normal is (k->k+1) x (+T)
+    for i in range(n_st - 1):
+        base0 = i * n_sec
+        base1 = (i + 1) * n_sec
+        for k in range(n_sec):
+            kn = (k + 1) % n_sec
+            v00 = base0 + k
+            v01 = base0 + kn
+            v10 = base1 + k
+            v11 = base1 + kn
+            tris.append([v00, v01, v11])
+            tris.append([v00, v11, v10])
+
+    # Start cap (outward normal -T -> CW in (L, Z))
+    for k in range(n_sec):
+        kn = (k + 1) % n_sec
+        tris.append([idx_c0, kn, k])
+
+    # End cap (outward normal +T -> CCW in (L, Z))
+    base_end = (n_st - 1) * n_sec
+    for k in range(n_sec):
+        kn = (k + 1) % n_sec
+        tris.append([idx_c1, base_end + k, base_end + kn])
+
+    track_man = m3d.Manifold(
+        m3d.Mesh(
+            vert_properties=np.asarray(verts, dtype=np.float32),
+            tri_verts=np.asarray(tris, dtype=np.uint32),
+        )
+    )
+    assert track_man.status() == m3d.Error.NoError and track_man.volume() > 0, (
+        f"Banked S-track mesh error: status={track_man.status()}, vol={track_man.volume()}"
+    )
+
+    # Verify differential geometry metrics for the exact 500 mm COB strip
+    st_500 = sample_banked_s_track(include_tail=False)
+    max_kg = max(abs(k * math.cos(phi)) for (*_, phi, k) in st_500)
+    # Compute actual 3D edge lengths (v = +/- 2.5 mm) vs centerline (v = 0)
+    pts_c, pts_l, pts_r = [], [], []
+    for (_, x, y, _tx, _ty, lx, ly, phi, _k) in st_500:
+        c, s = math.cos(phi), math.sin(phi)
+        bx, by, bz = c * lx, c * ly, s
+        pts_c.append([x, y, TRACK_Z_CENTER])
+        pts_l.append([x + 2.5 * bx, y + 2.5 * by, TRACK_Z_CENTER + 2.5 * bz])
+        pts_r.append([x - 2.5 * bx, y - 2.5 * by, TRACK_Z_CENTER - 2.5 * bz])
+    pts_c, pts_l, pts_r = np.array(pts_c), np.array(pts_l), np.array(pts_r)
+    ds_c = np.linalg.norm(np.diff(pts_c, axis=0), axis=1)
+    ds_l = np.linalg.norm(np.diff(pts_l, axis=0), axis=1)
+    ds_r = np.linalg.norm(np.diff(pts_r, axis=0), axis=1)
+    len_c = float(ds_c.sum())
+    len_l = float(ds_l.sum())
+    len_r = float(ds_r.sum())
+    max_strain = float(max(np.max(np.abs(ds_l / ds_c - 1.0)), np.max(np.abs(ds_r / ds_c - 1.0))))
+    print(
+        f"    [S-Track] L_center={len_c:.2f} mm | L_edge_L={len_l:.2f} mm | L_edge_R={len_r:.2f} mm | "
+        f"max |kappa_g|={max_kg:.6f} mm^-1 | peak twist strain={max_strain * 100:.2f}%"
+    )
+
+    # NW heat-shrink strain-relief entry ramp (sloping gently from Z=5.4 mm at n_start down to floor Z=2.4 mm over 15 mm!)
+    p = _s_track_geometry_params()
+    n_sx, n_sy = p["n_start"]
+    arm_deg = -S_ARM_TILT_DEG  # North arm direction is (+cos 16, -sin 16) -> angle = -16 deg
+    ramp_len = 15.0
+    ramp_half_w = 4.1  # 8.2 mm trough width fits even plump 6.5-7.5 mm white heat-shrink cleanly
+    wall_t = 1.1
+    z_bot = BASE_FLOOR_T - 0.5
+    # Build in local X in [-ramp_len, +0.5] (where X=0 is n_start), then rotate by arm_deg & translate to n_start!
+    bed_xz = [(-ramp_len, z_bot), (0.5, z_bot), (0.5, TRACK_Z_CENTER), (-ramp_len, BASE_FLOOR_T + 0.05)]
+    side_xz = [(-ramp_len, z_bot), (0.5, z_bot), (0.5, TRACK_Z_CENTER + 1.05), (-ramp_len, BASE_FLOOR_T + 1.2)]
+    ramp_local = batch_add([
+        prism_from_x_profile(bed_xz, -ramp_half_w, +ramp_half_w),
+        prism_from_x_profile(side_xz, +ramp_half_w - 0.05, +ramp_half_w + wall_t),
+        prism_from_x_profile(side_xz, -ramp_half_w - wall_t, -ramp_half_w + 0.05),
+    ])
+    ramp_world = ramp_local.rotate([0.0, 0.0, arm_deg]).translate([n_sx, n_sy, 0.0])
+
+    full_track = batch_add([track_man, ramp_world])
+
+    # Crisp 500 mm reference tick notches on the side guide lips at SE s_end_500
+    e500_x, e500_y = p["s_end_500"]
+    tick_cut = box_centered(e500_x, e500_y, TRACK_Z_CENTER + 0.05, 0.9, 8.4, 2.0, arm_deg)
+    return full_track - tick_cut
+
+
+def build_cob_strip_mesh(emitting_only: bool = False) -> trimesh.Trimesh:
+    """
+    Build exact 3D mesh of the 500.0 mm x 5.0 mm x 1.6 mm banked COB LED strip sitting in the S-track.
+      - emitting_only=True:  returns only the 4.0 mm wide luminous phosphor top face (for Mitsuba area emitter)
+      - emitting_only=False: returns the full 5.0 mm wide x 1.6 mm thick 3D ribbon (for WebGL / visual preview)
+    """
+    stations = sample_banked_s_track(include_tail=False)
+    n_st = len(stations)
+
+    if emitting_only:
+        hw = 2.0  # 4.0 mm wide glowing COB phosphor band on 5.0 mm FPC
+        d_emit = 0.05 + COB_STRIP_T + 0.12
+        verts, tris = [], []
+        for (_, x, y, _tx, _ty, lx, ly, phi, _k) in stations:
+            c, s = math.cos(phi), math.sin(phi)
+            bx, by, bz = c * lx, c * ly, s
+            nx, ny, nz = -s * lx, -s * ly, c
+            p_neg = [x - hw * bx + d_emit * nx, y - hw * by + d_emit * ny, TRACK_Z_CENTER - hw * bz + d_emit * nz]
+            p_pos = [x + hw * bx + d_emit * nx, y + hw * by + d_emit * ny, TRACK_Z_CENTER + hw * bz + d_emit * nz]
+            verts.append(p_neg)
+            verts.append(p_pos)
+        for i in range(n_st - 1):
+            a0, b0 = 2 * i, 2 * i + 1
+            a1, b1 = 2 * (i + 1), 2 * (i + 1) + 1
+            # Emitting normal = +n = T x b -> (a0 -> a1) x (a0 -> b0) = (+T) x (+b) = +n!
+            tris.append([a0, a1, b1])
+            tris.append([a0, b1, b0])
+        return trimesh.Trimesh(vertices=np.asarray(verts, dtype=np.float64), faces=np.asarray(tris, dtype=np.int64), process=False)
+
+    hw = COB_STRIP_W / 2.0
+    d0, d1 = 0.05, 0.05 + COB_STRIP_T
+    # 4-vertex CCW rect in (v, d): (-hw, d0) -> (+hw, d0) -> (+hw, d1) -> (-hw, d1)
+    # Wait: (b x n = +T), so CCW in (b, n) has normal +T!
+    sec_vd = [(-hw, d0), (+hw, d0), (+hw, d1), (-hw, d1)]
+    verts, tris = [], []
+    for (_, x, y, _tx, _ty, lx, ly, phi, _k) in stations:
+        c, s = math.cos(phi), math.sin(phi)
+        bx, by, bz = c * lx, c * ly, s
+        nx, ny, nz = -s * lx, -s * ly, c
+        for v_val, d_val in sec_vd:
+            verts.append([
+                x + v_val * bx + d_val * nx,
+                y + v_val * by + d_val * ny,
+                TRACK_Z_CENTER + v_val * bz + d_val * nz,
+            ])
+    for i in range(n_st - 1):
+        b0 = i * 4
+        b1 = (i + 1) * 4
+        for k in range(4):
+            kn = (k + 1) % 4
+            tris.append([b0 + k, b0 + kn, b1 + kn])
+            tris.append([b0 + k, b1 + kn, b1 + k])
+    # End caps
+    tris.extend([[0, 2, 1], [0, 3, 2]])
+    be = (n_st - 1) * 4
+    tris.extend([[be, be + 1, be + 2], [be, be + 2, be + 3]])
+    return trimesh.Trimesh(vertices=np.asarray(verts, dtype=np.float64), faces=np.asarray(tris, dtype=np.int64), process=False)
+
+
 def build_layer1_base_housing():
     """
     Part 1 (Matte Charcoal PLA):
       - Solid 2.4 mm floor + full-height Ø248.0 x 31.5 mm smooth outer circular wall
       - 4.0 mm wide internal support ledge at Z = 12.0 mm supporting Layer 2 city disc
-      - Two parallel 10.6 mm LED strip alignment rails directly under STAR • CITY (Y = +/- 5.6 mm)
-      - Power cable routing guide ribs + support-free arched USB cable exit slot at 12 o'clock rear
-        (Z = 2.4 .. 8.4 mm, strictly in the wiring cavity below Layer 2!)
+      - 500 mm banked S-shaped COB LED track (5.6 mm slot, 0 deg straightaways, 30 mm helicoid
+        twist ramps, 90 deg concave R=27 mm banked U-turns, NE heat-shrink ramp, SW 8mm runoff)
+      - Power cable routing guide posts + support-free 45-deg-peaked 8.0 x 7.6 mm cable exit tunnel
+        at 12 o'clock rear (Z = 2.4 .. 10.0 mm, passes 5mm COB strip + heat-shrink from outside-in!)
       - 12 o'clock anti-rotation alignment key (Z = 12.0 .. 15.5 mm) so Layer 2 locks in alignment
     """
     adds = []
@@ -242,35 +664,31 @@ def build_layer1_base_housing():
     # 3. Internal circular support ledge for Layer 2 city disc (r = 112.8 .. 117.0, Z = 0 .. 12.0 mm)
     adds.append(ring_z(0.0, 0.0, 0.0, Z_LEDGE, R_LEDGE_IN, R_INNER_RIM + 0.4, segs=128))
 
-    # 4. Two parallel LED strip mounting rails directly underneath STAR • CITY!
-    #    Two 10.6 mm wide flat mounting lanes centered at Y = -5.6 mm and Y = +5.6 mm, X in [-92, +82] mm
-    #    (fits standard 8mm or 10mm 5V COB/SMD LED strips cleanly!)
-    for ry in (-11.4, -0.5, 0.5, 11.4):
-        adds.append(box(-92.0, ry - 0.45, BASE_FLOOR_T - 0.1, 82.0, ry + 0.45, BASE_FLOOR_T + 1.0))
-    # End-stop rib at West end of LED lanes (X = -92.5 mm)
-    adds.append(box(-93.2, -11.8, BASE_FLOOR_T - 0.1, -92.0, 11.8, BASE_FLOOR_T + 1.0))
+    # 4. 500 mm Banked S-Track for 5V 5mm 0.5m COB LED Strip (zero geodesic curvature, 100% support-free!)
+    adds.append(build_banked_s_track_solid())
 
-    # 5. Internal wire-routing guide channel & tie-down ribs (from East end of LED strips to 12 o'clock rear exit!)
-    #    Cleanly guides the power cable along the floor below Z = 12.0 mm without touching Layer 2!
-    for wx, wy, ang in [(66.0, 46.0, -35.0), (38.0, 82.0, -52.0), (14.0, 102.0, -70.0)]:
-        # Pair of low cable guide posts (gap 6.0 mm between posts for wire)
-        for off in (-4.2, 4.2):
+    # 5. Internal wire-routing guide posts (smoothly curve white USB cable from NW heat-shrink ramp to 12 o'clock exit!)
+    #    All guide posts stay at Z = 2.4 .. 6.8 mm, well below Z_LEDGE = 15.0 mm!
+    for wx, wy, ang in [(-38.0, 82.0, 22.0), (-20.0, 99.0, 52.0)]:
+        # Pair of low cable guide posts (clear gap 5.6 mm between posts for ~3.5 mm round USB wire)
+        for off in (-3.7, 3.7):
             rad = math.radians(ang)
             px = wx + off * math.cos(rad)
             py = wy + off * math.sin(rad)
-            adds.append(box_centered(px, py, BASE_FLOOR_T - 0.1, 1.8, 5.0, 3.8, ang))
+            adds.append(box_centered(px, py, BASE_FLOOR_T - 0.1, 1.8, 4.8, 4.4, ang))
 
     # 6. 12 o'clock anti-rotation alignment key (Z = 12.0 .. 15.5 mm, strictly above wire tunnel!)
-    #    Locks Layer 2 (city) cleanly so STAR • CITY aligns straight over the 2 LED strips!
+    #    Locks Layer 2 (city) cleanly so STAR • CITY aligns straight over the Center leg of the S-track!
     adds.append(box(-KEY_W / 2.0, R_INNER_RIM - KEY_DEPTH, Z_LEDGE - 0.2,
                      KEY_W / 2.0, R_INNER_RIM + 0.6, Z_CITY_BOT + 3.5))
 
-    # 7. Support-free 45-degree-roofed USB power cable exit tunnel at 12 o'clock rear (X = 0, Y = +111..126 mm)!
-    #    Carved through both the internal ledge & outer high wall at Z = 2.4 .. 8.4 mm (well below Z_LEDGE = 12.0 mm!)
-    hw = WIRE_EXIT_W / 2.0  # 2.8 mm
-    z_b = BASE_FLOOR_T      # 2.4 mm
-    z_m = z_b + 3.2         # 5.6 mm
-    z_t = z_m + hw          # 8.4 mm (45-deg pitched roof -> 100% support-free bridging!)
+    # 7. Support-free 45-degree-peaked rear cable exit tunnel at 12 o'clock (X = 0, Y = +111..126 mm)!
+    #    8.0 mm wide x 7.6 mm tall (Z = 2.4 .. 10.0 mm, leaving 2.0 mm solid bridge under Z_LEDGE = 12.0 mm)
+    #    so the 5 mm COB strip + ~6.2 mm white heat-shrink sleeve thread in smoothly from outside!
+    hw = WIRE_EXIT_W / 2.0          # 4.0 mm
+    z_b = BASE_FLOOR_T              # 2.4 mm
+    z_m = z_b + WIRE_EXIT_SIDE_H    # 6.0 mm
+    z_t = z_m + hw                  # 10.0 mm (45-deg pitched roof -> 100% support-free bridging!)
     wire_tunnel = prism_from_x_profile(
         [(-hw, z_b), (hw, z_b), (hw, z_m), (0.0, z_t), (-hw, z_m)],
         R_LEDGE_IN - 2.0,
@@ -278,7 +696,7 @@ def build_layer1_base_housing():
     )
     cuts.append(wire_tunnel)
     # Wider inner wire relief notch through the internal ledge (so wire bends smoothly without kinking)
-    cuts.append(box(-5.5, R_LEDGE_IN - 2.0, BASE_FLOOR_T, 5.5, R_INNER_RIM - 0.4, Z_LEDGE - 2.0))
+    cuts.append(box(-7.0, R_LEDGE_IN - 2.0, BASE_FLOOR_T, 7.0, R_INNER_RIM - 0.4, Z_LEDGE - 2.4))
 
     solid = batch_add(adds)
     hollow = batch_add(cuts)
@@ -1424,8 +1842,8 @@ def export_part(man: m3d.Manifold, path: str, center_xy: bool = False):
     return tm
 
 
-def build_exploded_preview_html(tm_base, tm_city, tm_rocket, out_path):
-    """Interactive 2-Layer + Vertical Rocket Exploded/Assembled WebGL preview with 2x bare LED strips!"""
+def build_exploded_preview_html(tm_base, tm_city, tm_rocket, tm_cob, out_path):
+    """Interactive 2-Layer + Vertical Rocket Exploded/Assembled WebGL preview with 500mm Banked S-Track COB Strip!"""
     def encode_mesh(tm: trimesh.Trimesh):
         v = tm.vertices[tm.faces].astype("<f4").reshape(-1)
         return {"n": int(len(tm.faces)), "v": base64.b64encode(v.tobytes()).decode("ascii")}
@@ -1433,6 +1851,7 @@ def build_exploded_preview_html(tm_base, tm_city, tm_rocket, out_path):
     base_js = json.dumps(encode_mesh(tm_base))
     city_js = json.dumps(encode_mesh(tm_city))
     rocket_js = json.dumps(encode_mesh(tm_rocket))
+    cob_js = json.dumps(encode_mesh(tm_cob))
 
     html = f"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -1483,23 +1902,25 @@ def build_exploded_preview_html(tm_base, tm_city, tm_rocket, out_path):
     <canvas id="gl"></canvas>
     <div class="hud-top">
       <div class="pill-group" id="views">
-        <button data-v="exploded" class="active">双层爆炸分解图</button>
+        <button data-v="track" class="active">侧倾S型轨道特写</button>
+        <button data-v="exploded">双层爆炸分解图</button>
         <button data-v="assembled">整机闭合视角</button>
         <button data-v="top">俯视全放射检查</button>
         <button data-v="wire">12点后部出线口</button>
       </div>
-      <div class="badge">2 层主体 + 1 垂直火箭 = 3 独立打印件 · Ø248 mm</div>
+      <div class="badge">5V 5mm 0.5m COB 侧倾S轨 · Ø248 mm</div>
     </div>
   </div>
   <div class="controls">
     <label class="ctrl">
       <span>爆炸展开</span>
-      <input id="explode" type="range" min="0" max="65" value="44">
-      <span id="expVal" style="font-family:var(--font-mono,monospace);min-width:34px;">44mm</span>
+      <input id="explode" type="range" min="0" max="65" value="0">
+      <span id="expVal" style="font-family:var(--font-mono,monospace);min-width:34px;">0mm</span>
     </label>
-    <label class="ctrl"><input id="showBase" type="checkbox" checked> 1.底壳+高墙</label>
-    <label class="ctrl"><input id="showCity" type="checkbox" checked> 2.城市主体</label>
-    <label class="ctrl"><input id="showRocket" type="checkbox" checked> 3.垂直火箭</label>
+    <label class="ctrl"><input id="showBase" type="checkbox" checked> 1.底壳+S轨</label>
+    <label class="ctrl"><input id="showCob" type="checkbox" checked> 500mm COB灯带</label>
+    <label class="ctrl"><input id="showCity" type="checkbox"> 2.城市主体</label>
+    <label class="ctrl"><input id="showRocket" type="checkbox"> 3.垂直火箭</label>
   </div>
 </div>
 
@@ -1507,6 +1928,7 @@ def build_exploded_preview_html(tm_base, tm_city, tm_rocket, out_path):
 const BASE = {base_js};
 const CITY = {city_js};
 const ROCKET = {rocket_js};
+const COB = {cob_js};
 
 function decodeB64F32(b64) {{
   const bin = atob(b64);
@@ -1543,7 +1965,9 @@ uniform float uMode;
 
 void main() {{
   if (uMode > 1.5) {{
-    gl_FragColor = vec4(1.0, 0.72, 0.24, 1.0);
+    vec3 N = normalize(vNorm);
+    float d = 0.72 + 0.28 * max(dot(N, normalize(uLightDir)), 0.0);
+    gl_FragColor = vec4(1.0 * d, 0.76 * d, 0.28 * d, 1.0);
     return;
   }}
   vec3 N = normalize(vNorm);
@@ -1581,19 +2005,10 @@ function buildBufFromVerts(verts) {{
 }}
 function buildBuf(d) {{ return buildBufFromVerts(decodeB64F32(d.v)); }}
 
-function buildLedStrips() {{
-  const arr = [];
-  for (const yc of [-5.6, 5.6]) {{
-    const x0 = -90, x1 = 80, y0 = yc - 4.0, y1 = yc + 4.0, z = 3.0;
-    arr.push(x0,y0,z, x1,y0,z, x1,y1,z, x0,y0,z, x1,y1,z, x0,y1,z);
-  }}
-  return buildBufFromVerts(new Float32Array(arr));
-}}
-
 const baseBuf = buildBuf(BASE);
 const cityBuf = buildBuf(CITY);
 const rocketBuf = buildBuf(ROCKET);
-const ledBuf = buildLedStrips();
+const ledBuf = buildBuf(COB);
 
 function mat4Persp(fovy, aspect, near, far) {{
   const f = 1/Math.tan(fovy/2), nf = 1/(near-far);
@@ -1612,13 +2027,14 @@ function mat4Mul(a, b) {{
   return o;
 }}
 
-let yaw = -0.45, pitch = 0.44, dist = 380, target = [0, 0, 44];
+let yaw = -0.35, pitch = 0.78, dist = 290, target = [-2, 0, 8];
 
 const PRESETS = {{
-  exploded:  {{ yaw: -0.45, pitch: 0.44, dist: 380, target: [0, 0, 44], exp: 44 }},
-  assembled: {{ yaw: -0.40, pitch: 0.58, dist: 330, target: [0, 6, 20], exp: 0 }},
-  top:       {{ yaw:  0.0,  pitch: 1.52, dist: 395, target: [0, 14, 16], exp: 0 }},
-  wire:      {{ yaw:  3.00, pitch: 0.32, dist: 230, target: [0, 95, 16], exp: 35 }},
+  track:     {{ yaw: -0.35, pitch: 0.78, dist: 290, target: [-2, 0, 8], exp: 0, city: false, rocket: false }},
+  exploded:  {{ yaw: -0.45, pitch: 0.44, dist: 380, target: [0, 0, 44], exp: 44, city: true, rocket: true }},
+  assembled: {{ yaw: -0.40, pitch: 0.58, dist: 330, target: [0, 6, 20], exp: 0, city: true, rocket: true }},
+  top:       {{ yaw:  0.0,  pitch: 1.52, dist: 395, target: [0, 14, 16], exp: 0, city: true, rocket: true }},
+  wire:      {{ yaw:  3.00, pitch: 0.38, dist: 220, target: [20, 80, 12], exp: 35, city: false, rocket: false }},
 }};
 
 const expSlider = document.getElementById('explode');
@@ -1631,12 +2047,14 @@ document.querySelectorAll('#views button').forEach(btn => {{
     const p = PRESETS[btn.dataset.v];
     yaw = p.yaw; pitch = p.pitch; dist = p.dist; target = p.target.slice();
     expSlider.value = p.exp; expVal.textContent = p.exp + 'mm';
+    document.getElementById('showCity').checked = p.city;
+    document.getElementById('showRocket').checked = p.rocket;
     draw();
   }});
 }});
 
 expSlider.addEventListener('input', () => {{ expVal.textContent = expSlider.value + 'mm'; draw(); }});
-['showBase','showCity','showRocket'].forEach(id => document.getElementById(id).addEventListener('input', draw));
+['showBase','showCob','showCity','showRocket'].forEach(id => document.getElementById(id).addEventListener('input', draw));
 
 let dragging=false, lx=0, ly=0;
 canvas.addEventListener('mousedown', e => {{ dragging=true; lx=e.clientX; ly=e.clientY; }});
@@ -1684,7 +2102,9 @@ function draw() {{
   const exp = Number(expSlider.value);
   if (document.getElementById('showBase').checked) {{
     renderMesh(baseBuf, [0.27, 0.30, 0.35], 0.0, 0.0);
-    renderMesh(ledBuf, [1.0, 0.7, 0.2], 0.0, 2.0);
+  }}
+  if (document.getElementById('showCob').checked) {{
+    renderMesh(ledBuf, [1.0, 0.72, 0.24], 0.0, 2.0);
   }}
   if (document.getElementById('showCity').checked) {{
     renderMesh(cityBuf, [0.35, 0.39, 0.44], {Z_CITY_BOT} + exp * 1.15, 0.0);
@@ -1713,8 +2133,8 @@ def export_slicer_check(base_man, city_man, refs_dir):
     panel = Image.new("RGB", (W * 2, W * 2), (12, 16, 22))
     scale = (W - 44) / OUTER_D
     slices = [
-        (base_man, 3.00, "Layer 1 (Z=3.0mm) | 2x LED Strip Rails, Wire Guides & 12 o'clock Cable Exit", 0, 0, (120, 200, 255)),
-        (base_man, 13.5, "Layer 1 (Z=13.5mm) | Support Ledge + 12 o'clock Anti-Rotation Key", 1, 0, (160, 210, 140)),
+        (base_man, 3.20, "Layer 1 (Z=3.2mm) | Extended 172mm Center S-Track, NW Ramp & 8mm Cable Exit", 0, 0, (120, 200, 255)),
+        (base_man, 6.00, "Layer 1 (Z=6.0mm) | Flat Guide Lips + 164-deg Concave U-Turn Walls (R=18mm)", 1, 0, (160, 210, 140)),
         (city_man, 3.30, "Layer 2 (Z=3.3mm) | ALL 3 Rings Strictly Radial to Center (0,0)!", 0, 1, (255, 185, 75)),
         (city_man, 4.50, "Layer 2 (Z=4.5mm) | Enlarged STAR CITY Portals & 12 o'clock Keyway Notch", 1, 1, (245, 135, 65)),
     ]
@@ -1741,8 +2161,9 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs(refs_dir, exist_ok=True)
 
-    print("1/3 Building Layer 1 — Base Housing + Outer High Wall + LED Rails + Wire Exit...")
+    print("1/3 Building Layer 1 — Base Housing + 500mm Banked S-Track + 8mm Cable Exit...")
     base_man = build_layer1_base_housing()
+    tm_cob = build_cob_strip_mesh(emitting_only=False)
 
     print("2/3 Building Layer 2 — Radial City Top Disc (Ø233.2 mm, ALL buildings radial to center)...")
     city_man = build_layer2_city_top()
@@ -1778,7 +2199,7 @@ def main():
     scene.export(glb_path)
     print(f"  [OK] Exported assembled 2-layer GLB -> {glb_path}")
 
-    build_exploded_preview_html(tm_base, tm_city, tm_rock, os.path.join(out_dir, "preview_3d.html"))
+    build_exploded_preview_html(tm_base, tm_city, tm_rock, tm_cob, os.path.join(out_dir, "preview_3d.html"))
     export_slicer_check(base_man, city_man, refs_dir)
 
 
