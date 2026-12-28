@@ -1,0 +1,67 @@
+{
+  "adapter": {
+    "status": "No error",
+    "is_watertight": true,
+    "volume_cm3": 1.205,
+    "mass_pla_100pct_g": 1.49,
+    "bbox_mm": [
+      41.29,
+      41.29,
+      7.5
+    ],
+    "triangles": 26834
+  },
+  "hood": {
+    "status": "No error",
+    "is_watertight": true,
+    "volume_cm3": 2.69,
+    "mass_pla_100pct_g": 3.33,
+    "bbox_mm": [
+      49.1,
+      44.5,
+      9.75
+    ],
+    "triangles": 4652
+  },
+  "total_mass_pla_100pct_g": 4.82,
+  "assembly_interference_mm3": 0.0,
+  "optical_check": {
+    "front_outer_w_x_h_mm": [
+      44.2,
+      34.6
+    ],
+    "rear_collar_outer_dia_mm": 42.5,
+    "max_top_y_from_axis_mm": 21.35,
+    "fov_horiz_deg": 37.56,
+    "fov_vert_deg": 51.28,
+    "fov_diag_deg": 60.93,
+    "req_clear_at_front_mm": [
+      21.87,
+      27.58
+    ],
+    "actual_clear_at_front_mm": [
+      41.68,
+      31.77
+    ],
+    "margin_x_per_side_mm": 9.91,
+    "margin_y_per_side_mm": 2.1,
+    "fov_cone_intersection_adapter_mm3": 0.0,
+    "fov_cone_intersection_hood_mm3": 0.0
+  },
+  "metering_check": {
+    "real_photo_sensor_yz_mm": [
+      11.5,
+      -3.0
+    ],
+    "adapter_front_flare_dia_mm": 39.2,
+    "unobstructed_upward_angle_at_adapter_deg": 46.5,
+    "unobstructed_upward_angle_at_front_rim_deg": 18.1,
+    "lens_vertical_half_fov_deg": 25.64
+  },
+  "hardware_check": {
+    "thread_offset_mm": -0.35,
+    "screw_spec": "M2 x 4 mm Cup-Point Hex Grub/Set Screw (DIN 916) — flush buried at 6 o'clock!",
+    "nut_spec": "Standard M2 Hex Nut (DIN 934, 4.0 mm AF, 1.6 mm thick) — rear-loaded hidden slot, NO heat-set insert",
+    "screw_travel_from_bottom_to_vgroove_mm": 3.63
+  }
+}
