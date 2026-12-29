@@ -1,4 +1,4 @@
-# TrussHook V6.2 / V7 HD — 折叠桌面挂钩（销轴补强 / 沉孔朝上打印 / 深卡扣版）
+# TrussHook V6.2 / V7 HD / V8 Clevis — 折叠桌面挂钩（全塑料轻量化 / 重载厚轴 / 1+1+1 汉堡包钢轴版）
 
 面向 **Bambu Lab X2D / PLA**，直接加载参考件原始 STL（`obj_1_背包桌边挂钩v2.8_025公差.stl` + `obj_3_..._B.stl` 真实展开蝴蝶燕尾连接器，0 手工近似、10 层 Z 向厚度积分、自动表面单边接触）进行同工况对比验证。
 
@@ -71,16 +71,47 @@
 | 10 kg 三维挠度（$\Delta y$ / 面外 $|\Delta z|_{\max}$） | `-16.3 mm` / `0.06 mm` | `-6.6 mm` / `0.62 mm` | **`-4.5 mm` / `0.34 mm`** | 刚度 **`21.6 N/mm`（3.58× v2.8）** |
 | **最弱件控制真 3D 屈服承重（整钩）** | `9.7 kg`（`11.6 kg`） | `8.9 kg` 销 / `13.5 kg` 臂 | **`17.8 kg`（`23.2 kg`）** | **+100% / +84%** |
 
+## 3. TrussHook V8 Clevis（1+1+1 GoPro 汉堡包双剪铰链 + 外露 M6×12 304 钢对锁螺丝）
+
+在保持 V7 HD 同等紧凑外轮廓（圆眼 `Ø20.9 mm`、倒钩深卡扣、兼容 `36 mm` 厚直角桌 `0.0000 mm³` 零穿模）的基础上，升级为 **1+1+1 汉堡包双剪结构** + 现货 **固万基 304 不锈钢点胶倒边内六角对锁螺丝 `M6×12（杆径 Ø8 mm）`**（螺丝头外露工业风）：
+
+![TrussHook V8 Clevis 三视图渲染](./refs/render_desk_hook_v8.png)
+
+- **精确匹配外购五金（固万基 `M6×12 杆径 8 mm`）**：套筒光杆 `Ø8.00 mm × 12.00 mm`（内牙 M6、螺杆长 `8 mm < 12 mm`，拧紧时螺丝头底面 100% 金属顶死在套筒端面）；螺母头 `Ø13.1 × 3.0 mm`、螺丝头 `Ø12.5 × 2.5 mm`（4 mm 内六角），装完含外露螺丝头总宽 `17.5 mm`。
+- **对称 1+1+1 双剪堆叠（零偏心、不卡死、双臂平贴热床）**：
+  - **臂身统一平齐 `11.60 mm`**（无侧向凸台，两片零件均 `100%` 平贴 `z = 0` 打印）；
+  - **Arm A（上臂叉耳 `1 + 槽 + 1`）**：下外耳 `3.20 mm` + 开放槽 `5.20 mm` + 上外耳 `3.20 mm`（合并承压厚 `6.40 mm`）；
+  - **Arm B（下臂中舌 `1`）**：居中厚中舌 `4.70 mm`（两侧各留 `0.25 mm` 滑动缝，套筒 `12.00 − 11.60 = 0.40 mm` 机械限位轴向游隙，锁死不压迫 PLA 蠕变、转动丝滑）；
+  - **孔壁大幅加厚**：`Ø8.36 mm` 转孔配 `Ø20.90 mm` 外圆眼，单侧实体壁厚达 **`6.27 mm`**（比 V7 HD 的 `5.63 mm` 更强壮）。
+- **真 3D 多材料实体接触 FEA 验证（`h = 0.60 mm` Hex8，`116,960` 单元 / `433,608` 自由度，PLA 双臂 `E = 2600 MPa` + 304 钢轴 `E = 193 GPa`）**：
+
+![v2.8 vs V7 HD vs V8 Clevis 真 3D 有限元对比](./refs/fea_3d_v8_comparison.png)
+
+| 真 3D 实体 FEA 指标（`10.0 kg / 98.1 N`，同 `27 mm` 力臂） | 原件 v2.8 原始 STL | **TrussHook V7 HD（Ø9.2 PLA 销）** | **TrussHook V8 Clevis（1+1+1 + M6×12 钢轴）** | V8 相对 V7 HD / v2.8 |
+| --- | --- | --- | --- | --- |
+| 3D 实体网格规模 | `93,547` Hex8（`330k` DOF） | `91,818` Hex8（`343k` DOF） | **`116,960` Hex8（`434k` DOF）** | `h = 0.60 mm` 同精度 |
+| PLA 质量（切片估算）+ 五金 | `24.8 g`（`~23.5 g`） | `24.9 g`（`~21.9 g`） | **`30.1 g`（`~25.6 g`）+ `9.8 g` 304 钢轴** | 免打印销轴，仅 2 件 PLA |
+| PLA 3D Von Mises（p99.5 / Max） | `38.7 / 80.0 MPa` | `19.4 / 46.0 MPa` | **`12.9 / 20.9 MPa`**（叉 `12.7` / 舌 `13.0`） | **降 34% / 降 67%** |
+| 核心转轴 3D VM（p99.5 / 屈服极限） | 蝴蝶燕尾 `46.3 / 45 MPa` | PLA 销 `25.3 / 45 MPa` | **304 钢轴 `16.1 / 205 MPa`（SF `12.7×`）** | 彻底消灭转轴短板 |
+| 平躺 PLA Z 向层间剥离 $\sigma_{zz}^+$（限值 `~20 MPa`） | `8.4 MPa`（燕尾 `18.2 MPa`） | `2.9 MPa`（SF `6.85×`） | **`2.3 MPa`（SF `8.58×`，$\tau_z = 1.75\text{ MPa}$）** | 彻底远离层间开裂 |
+| 10 kg 三维挠度（$\Delta y$ / 面外 $|\Delta z|_{\max}$） | `-16.26 mm` / `0.057 mm` | `-4.55 mm` / `0.344 mm` | **`-2.83 mm` / `0.192 mm`**（Arm A 仅 `0.068`） | 刚度 **`34.7 N/mm`（+61% / 5.78×）** |
+| **最弱件控制真 3D 屈服承重** | `9.7 kg`（蝴蝶燕尾） | `17.8 kg`（Ø9.2 PLA 销） | **`34.7 kg`（Arm B 桁架主体，`1.15 kg/g`）** | **+95%（近翻倍）/ 3.58×** |
+
 ## 文件清单与打印建议（X2D）
 
 - **V6.2 轻量化版（保留）**：
   - 一键整盘平躺 STL：[01_trusshook_print_plate.stl](./out/01_trusshook_print_plate.stl)
   - 分件 STL：[part_A_upper_arm.stl](./out/part_A_upper_arm.stl)、[part_B_lower_arm.stl](./out/part_B_lower_arm.stl)、[part_C_bayonet_pin.stl](./out/part_C_bayonet_pin.stl)
   - 源码 & 预览：[build_desk_hook.py](./src/build_desk_hook.py)、[trusshook_preview.glb](./out/trusshook_preview.glb)
-- **V7 HD 重载厚轴版（新增）**：
+- **V7 HD 重载厚轴版（保留）**：
   - 一键整盘平躺 STL：[02_trusshook_hd_print_plate.stl](./out/02_trusshook_hd_print_plate.stl)
   - 分件 STL：[hd_part_A_upper_arm.stl](./out/hd_part_A_upper_arm.stl)、[hd_part_B_lower_arm.stl](./out/hd_part_B_lower_arm.stl)、[hd_part_C_bayonet_pin.stl](./out/hd_part_C_bayonet_pin.stl)
   - 源码 & 预览：[build_desk_hook_hd.py](./src/build_desk_hook_hd.py)、[trusshook_hd_preview.glb](./out/trusshook_hd_preview.glb)
-- **切片推荐（两个版本通用 — 必须开启支撑并使用异质界面材料）**：
+- **V8 Clevis 1+1+1 钢轴版（新增，需配固万基 `M6×12 杆径 8 mm` 对锁螺丝 1 套）**：
+  - 一键整盘平躺 STL（仅 2 件）：[03_trusshook_v8_clevis_print_plate.stl](./out/03_trusshook_v8_clevis_print_plate.stl)
+  - 分件 STL：[v8_part_A_fork_arm.stl](./out/v8_part_A_fork_arm.stl)、[v8_part_B_tongue_arm.stl](./out/v8_part_B_tongue_arm.stl)
+  - 源码 & 预览 & 真 3D FEA：[build_desk_hook_v8.py](./src/build_desk_hook_v8.py)、[fea_3d_v8.py](./src/fea_3d_v8.py)、[trusshook_v8_clevis_preview.glb](./out/trusshook_v8_clevis_preview.glb)
+- **切片推荐（X2D — 必须开启支撑并使用异质界面材料）**：
   - **基础参数**：`0.20 mm` 层高、**Arachne 蛛网墙**、**`5 墙`**、顶/底 `5` 层、`25%` Gyroid 填充。
-  - **支撑与界面材料（必选）**：双臂半搭接圆眼底面是水平悬空面且直接作为转轴摩擦贴合面，**不可免支撑打印，也不建议用同材质支撑直接硬拆**。请开启**「仅热床普通支撑（Normal / On build plate only）」**，并**将支撑界面层设为不同材质**（例如 PLA 本体配 PETG 或 Bambu Support for PLA 专用支撑料，搭配 X2D 双喷头 / AMS，将顶部 Z 距离 `Top Z distance` 设为 `0 mm`、界面间距 `0 mm`、界面层数 `2–3` 层），以获得平整干净的贴合面与顺滑手感。
+  - **V6.2 / V7 HD 支撑**：开启**「普通支撑 + 仅热床（Normal / On build plate only）」**，异质支撑界面料（PLA 配 PETG 或 Support for PLA），顶部 Z 距离 `0 mm`、界面间距 `0 mm`、界面层数 `2–3` 层。
+  - **V8 Clevis 支撑（特别注意！）**：Arm A 叉耳的上外耳悬空在下外耳正上方（中间 `5.20 mm` 槽），因此**不要勾选「仅热床（On build plate only）」**！请开启**「普通支撑（自动 / 全部位置，Normal Auto）」**（或手动涂绘槽内上耳底面 + 中舌底面），配合异质界面料将**顶部 Z 距离与底部 Z 距离均设为 `0 mm`**，打印完一抠即掉、槽内双面镜面光滑。
